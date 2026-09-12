@@ -48,7 +48,6 @@ export async function login(
     password: pin,
   });
   if (signInError) {
-    console.error("[login] err:", JSON.stringify({ msg: signInError.message, status: signInError.status, code: signInError.code }));
     return { ok: false, error: INVALID_CREDENTIALS };
   }
   const {
