@@ -16,16 +16,20 @@ export const metadata: Metadata = {
     default: "Stay Hard",
     template: "%s | Stay Hard",
   },
-  description: "Stay Hard",
+  description: "متابعة التحدي اليومي",
   manifest: "/manifest.json",
   icons: {
     icon: "/favicon.png",
-    apple: "/favicon.png",
+    apple: "/icons/apple-touch-icon.png",
+    other: [
+      { rel: "apple-touch-icon", url: "/icons/apple-touch-icon.png" },
+    ],
   },
   appleWebApp: {
     capable: true,
     title: "Stay Hard",
     statusBarStyle: "black-translucent",
+    startupImage: "/icons/apple-touch-icon.png",
   },
 };
 
@@ -48,12 +52,17 @@ var saved=localStorage.getItem('banhafade_accent');
 if(saved){document.documentElement.style.setProperty('--color-banhafade-accent',saved);}
 }catch(e){}})();`;
 
+const SW_REGISTER = `if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('/sw.js');});}`;
+
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="ar" dir="rtl" suppressHydrationWarning>
       <body className="bg-[#f2f2f7] dark:bg-[#000000] font-sans antialiased text-gray-900 dark:text-gray-100 flex justify-center min-h-screen selection:bg-banhafade-accent/30">
         <Script id="theme-bootstrap" strategy="beforeInteractive">
           {THEME_BOOTSTRAP}
+        </Script>
+        <Script id="sw-register" strategy="afterInteractive">
+          {SW_REGISTER}
         </Script>
         <div className="w-full min-h-screen">
           <ToasterProvider>
