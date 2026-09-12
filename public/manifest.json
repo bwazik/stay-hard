@@ -1,0 +1,13 @@
+{
+    "name": "Stay Hard",
+    "short_name": "Stay Hard",
+    "description": "Stay Hard",
+    "start_url": "/",
+    "display": "standalone",
+    "background_color": "#000000",
+    "theme_color": "#f2f2f7",
+    "dir": "rtl",
+    "lang": "ar",
+    "orientation": "portrait",
+    "icons": []
+}

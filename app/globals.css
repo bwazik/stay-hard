@@ -1,26 +1,186 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+@font-face {
+    font-family: 'Tajawal';
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+    src: url('/fonts/tajawal/tajawal-400.ttf') format('truetype');
+}
+@font-face {
+    font-family: 'Tajawal';
+    font-style: normal;
+    font-weight: 500;
+    font-display: swap;
+    src: url('/fonts/tajawal/tajawal-500.ttf') format('truetype');
+}
+@font-face {
+    font-family: 'Tajawal';
+    font-style: normal;
+    font-weight: 700;
+    font-display: swap;
+    src: url('/fonts/tajawal/tajawal-700.ttf') format('truetype');
+}
+@font-face {
+    font-family: 'Tajawal';
+    font-style: normal;
+    font-weight: 800;
+    font-display: swap;
+    src: url('/fonts/tajawal/tajawal-800.ttf') format('truetype');
+}
+@font-face {
+    font-family: 'Tajawal';
+    font-style: normal;
+    font-weight: 900;
+    font-display: swap;
+    src: url('/fonts/tajawal/tajawal-900.ttf') format('truetype');
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+/* =========================
+🎨 Theme (Tailwind v4)
+Ported from Fadebook resources/css/app.css — same tokens, no new visuals.
+========================= */
+@theme {
+    --font-sans: "Tajawal", ui-sans-serif, system-ui, sans-serif;
+
+    --color-banhafade-dark: #0f172a;
+    --color-banhafade-accent: #ff9f0a;
+
+    --radius-card: 2rem;
+    --radius-button: 1rem;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+@custom-variant dark (&:is(.dark, .dark *));
+
+/* iOS tap highlight removal */
+* { -webkit-tap-highlight-color: transparent; }
+body { @apply font-sans antialiased; }
+
+/* =========================
+✨ Custom Utilities
+========================= */
+
+/* Blob animation delays */
+.animation-delay-2000 {
+    animation-delay: 2s;
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+.animation-delay-4000 {
+    animation-delay: 4s;
+}
+
+/* =========================
+💧 Liquid Glass Design System
+========================= */
+
+/* The primary heavily blurred, translucent container with an inner light-reflection lip */
+@utility liquid-glass {
+    @apply bg-white/40 dark:bg-[#1c1c1e]/40 backdrop-blur-2xl backdrop-saturate-150 border border-white/50 dark:border-white/10 shadow-[0_8px_30px_rgba(0,0,0,0.12),inset_0_1px_0_rgba(255,255,255,0.9)] dark:shadow-[0_8px_30px_rgba(0,0,0,0.6),inset_0_1px_0_rgba(255,255,255,0.08)];
+}
+
+/* A slightly more opaque variant for main cards or modals that need higher contrast */
+@utility liquid-panel {
+    @apply bg-white/70 dark:bg-[#2c2c2e]/70 backdrop-blur-3xl border border-black/5 dark:border-white/10 shadow-2xl;
+}
+
+/* Squishy, elastic interaction for all pressable buttons */
+@utility liquid-button {
+    @apply active:scale-95 transition-all duration-300 cursor-pointer;
+    transition-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* Base hyper-smooth spring-like transition standard */
+@utility liquid-transition {
+    @apply transition-all duration-300;
+    transition-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@utility no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+    &::-webkit-scrollbar {
+        display: none;
+    }
+}
+
+/* Custom typography for and RichEditor content */
+@utility liquid-prose {
+    @apply text-[13px];
+    & p { @apply mb-4 leading-relaxed; }
+    & strong { @apply font-black text-gray-900 dark:text-white; }
+    & em { @apply italic; }
+    & ul { @apply list-disc list-inside mb-4 space-y-1; }
+    & ol { @apply list-decimal list-inside mb-4 space-y-1; }
+    & h1 { @apply text-xl font-black mb-4 mt-6; }
+    & h2 { @apply text-lg font-black mb-3 mt-5; }
+    & h3 { @apply text-base font-black mb-2 mt-4; }
+    & a { @apply text-banhafade-accent underline decoration-2 underline-offset-4 font-bold transition-all hover:opacity-80; }
+    & blockquote { @apply border-r-4 border-banhafade-accent/20 pr-4 italic text-gray-500 my-4; }
+}
+
+/* Legacy Glass effect */
+@utility glass {
+    @apply bg-white/70 dark:bg-[#1c1c1e]/70 backdrop-blur-2xl border border-black/5 dark:border-white/10 shadow-sm;
+}
+
+/* Bottom navigation (legacy class — kept for compatibility) */
+.bottom-nav {
+    @apply fixed bottom-0 left-0 right-0 z-50 glass;
+    padding-bottom: env(safe-area-inset-bottom);
+    height: calc(64px + env(safe-area-inset-bottom));
+}
+
+/* Smooth iOS transitions */
+.ios-transition {
+    @apply transition-all duration-300;
+    transition-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* =========================
+🎬 Animations
+========================= */
+@keyframes slide-in-bottom {
+    from {
+        transform: translateY(100%);
+    }
+
+    to {
+        transform: translateY(0);
+    }
+}
+
+.animate-slide-in-bottom {
+    animation: slide-in-bottom 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* Bottom sheet enter animations (Fadebook x-transition equivalents:
+   backdrop fades 300ms, panel slides up 400ms, ease-out). Keyframes own
+   the from-state so the markup never carries a hidden class that could
+   stick — worst case the sheet appears instantly, never invisible. */
+@keyframes sheet-backdrop-in {
+    from {
+        opacity: 0;
+    }
+
+    to {
+        opacity: 1;
+    }
+}
+
+@keyframes sheet-panel-in {
+    from {
+        transform: translateY(100%);
+    }
+
+    to {
+        transform: translateY(0);
+    }
+}
+
+.animate-sheet-backdrop {
+    animation: sheet-backdrop-in 0.3s ease-out;
+}
+
+.animate-sheet-panel {
+    animation: sheet-panel-in 0.4s ease-out;
 }
