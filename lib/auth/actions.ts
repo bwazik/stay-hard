@@ -48,8 +48,6 @@ export async function login(
     password: pin,
   });
   if (signInError) {
-    // TEMP DEBUG — remove after diagnosis
-    console.error("[login] signInWithPassword error:", signInError.message, signInError.status, signInError.code);
     return { ok: false, error: INVALID_CREDENTIALS };
   }
   const {
