@@ -33,6 +33,12 @@ const INVALID_USERNAME =
 const INVALID_PIN = "الرقم السري يجب أن يتكون من ٦ أرقام.";
 const INVALID_NAME = "الاسم مطلوب.";
 const INVALID_ROLE = "الدور غير صالح.";
+const RESET_FAILED = "تعذر تحديث الرقم السري. حاول مرة أخرى.";
+const NOT_FOUND = "المشارك غير موجود.";
+
+function isUuid(value: string): boolean {
+  return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);
+}
 
 export async function login(
   username: string,
@@ -181,4 +187,40 @@ export async function createParticipant(
 export async function getCurrentParticipant() {
   const session = await getAuthSession();
   return session?.participant ?? null;
+}
+
+/**
+ * Admin-only: resets a participant's PIN (Supabase Auth password for the
+ * synthetic email). The participants table is untouched — pin_hash stays the
+ * managed sentinel, since Auth holds the real hash (docs/04-auth.md).
+ */
+export async function resetParticipantPin(input: {
+  id: string;
+  pin: string;
+}): Promise<AuthActionResult> {
+  if (!(await isCurrentUserAdmin())) {
+    return { ok: false, error: UNAUTHORIZED };
+  }
+  if (!isUuid(input.id)) {
+    return { ok: false, error: NOT_FOUND };
+  }
+  if (!isValidPin(input.pin)) {
+    return { ok: false, error: INVALID_PIN };
+  }
+  const admin = getSupabaseAdmin();
+  const { data: target } = await admin
+    .from("participants")
+    .select("id")
+    .eq("id", input.id)
+    .maybeSingle();
+  if (!target) {
+    return { ok: false, error: NOT_FOUND };
+  }
+  const { error } = await admin.auth.admin.updateUserById(input.id, {
+    password: input.pin,
+  });
+  if (error) {
+    return { ok: false, error: RESET_FAILED };
+  }
+  return { ok: true };
 }

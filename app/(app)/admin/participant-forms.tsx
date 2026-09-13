@@ -4,12 +4,13 @@
 // circular add button, dense liquid-glass rows with an icon action cluster
 // (edit pencil + disable/enable), and ONE bottom sheet for both create and
 // edit. Disables still confirm via ios-alert. Thin shells over
-// createParticipant / updateParticipant — no secrets or hashes here.
+// createParticipant / resetParticipantPin / updateParticipant — the PIN
+// itself is never displayed, only reset to a new value.
 
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
 
-import { createParticipant } from "@/lib/auth/actions";
+import { createParticipant, resetParticipantPin } from "@/lib/auth/actions";
 import type { AdminParticipantRow } from "@/lib/admin";
 import {
   AVATAR_ACCEPTED_TYPES,
@@ -184,6 +185,7 @@ function EditParticipantForm({
   );
   const [pendingFile, setPendingFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [newPin, setNewPin] = useState("");
 
   useEffect(() => {
     return () => {
@@ -191,11 +193,14 @@ function EditParticipantForm({
     };
   }, [previewUrl]);
 
-  const dirty =
+  const profileDirty =
     name.trim() !== participant.name ||
     status !== participant.status ||
     avatarPath !== participant.avatar_path ||
     pendingFile !== null;
+  const pinDirty = newPin.length > 0;
+  const pinValid = !pinDirty || /^[0-9]{6}$/.test(newPin);
+  const dirty = profileDirty || pinDirty;
 
   function handleFile(file: File | undefined) {
     if (!file) return;
@@ -224,38 +229,50 @@ function EditParticipantForm({
 
   function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (!pinValid) {
+      toast({ type: "error", message: "الرقم السري يجب أن يتكون من ٦ أرقام." });
+      return;
+    }
     startTransition(async () => {
-      // Deferred upload: nothing touches Storage until save, so cancelling
-      // the sheet never leaves orphan files behind.
-      let finalPath: string | null = avatarPath;
-      let uploadedPath: string | null = null;
-      if (pendingFile) {
-        let blob: Blob;
-        try {
-          blob = await prepareAvatar(pendingFile);
-        } catch {
-          toast({ type: "error", message: "تعذر معالجة الصورة في المتصفح." });
+      if (profileDirty) {
+        // Deferred upload: nothing touches Storage until save, so cancelling
+        // the sheet never leaves orphan files behind.
+        let finalPath: string | null = avatarPath;
+        let uploadedPath: string | null = null;
+        if (pendingFile) {
+          let blob: Blob;
+          try {
+            blob = await prepareAvatar(pendingFile);
+          } catch {
+            toast({ type: "error", message: "تعذر معالجة الصورة في المتصفح." });
+            return;
+          }
+          const path = newAvatarPath(participant.id);
+          const supabase = createBrowserClient();
+          const { error: uploadError } = await supabase.storage
+            .from("avatars")
+            .upload(path, blob, { contentType: "image/jpeg", upsert: false });
+          if (uploadError) {
+            toast({ type: "error", message: "تعذر رفع الصورة. حاول مرة أخرى." });
+            return;
+          }
+          uploadedPath = path;
+          finalPath = path;
+        }
+        const result = await updateParticipant({
+          id: participant.id,
+          name: name.trim(),
+          status,
+          avatarPath: finalPath,
+        });
+        if (!result.ok) {
+          if (uploadedPath) {
+            const supabase = createBrowserClient();
+            await supabase.storage.from("avatars").remove([uploadedPath]);
+          }
+          toast({ type: "error", message: result.error ?? "حدث خطأ غير متوقع" });
           return;
         }
-        const path = newAvatarPath(participant.id);
-        const supabase = createBrowserClient();
-        const { error: uploadError } = await supabase.storage
-          .from("avatars")
-          .upload(path, blob, { contentType: "image/jpeg", upsert: false });
-        if (uploadError) {
-          toast({ type: "error", message: "تعذر رفع الصورة. حاول مرة أخرى." });
-          return;
-        }
-        uploadedPath = path;
-        finalPath = path;
-      }
-      const result = await updateParticipant({
-        id: participant.id,
-        name: name.trim(),
-        status,
-        avatarPath: finalPath,
-      });
-      if (result.ok) {
         // Best-effort cleanup of the replaced/removed file (orphans are
         // harmless — unguessable names, tiny size — but avoid them anyway).
         const oldPath = participant.avatar_path;
@@ -263,16 +280,21 @@ function EditParticipantForm({
           const supabase = createBrowserClient();
           await supabase.storage.from("avatars").remove([oldPath]);
         }
-        toast({ type: "success", message: "تم الحفظ بنجاح" });
-        router.refresh();
-        onDone();
-      } else {
-        if (uploadedPath) {
-          const supabase = createBrowserClient();
-          await supabase.storage.from("avatars").remove([uploadedPath]);
-        }
-        toast({ type: "error", message: result.error ?? "حدث خطأ غير متوقع" });
       }
+      if (pinDirty) {
+        const pinResult = await resetParticipantPin({
+          id: participant.id,
+          pin: newPin,
+        });
+        if (!pinResult.ok) {
+          toast({ type: "error", message: pinResult.error ?? "حدث خطأ غير متوقع" });
+          return;
+        }
+        setNewPin("");
+      }
+      toast({ type: "success", message: "تم الحفظ بنجاح" });
+      router.refresh();
+      onDone();
     });
   }
 
@@ -344,9 +366,28 @@ function EditParticipantForm({
           </Chip>
         </div>
       </div>
+      <div>
+        <IosInput
+          label="رقم سري جديد (اتركه فارغاً للإبقاء على الحالي)"
+          id={`pin-${participant.id}`}
+          type="password"
+          dir="ltr"
+          inputMode="numeric"
+          placeholder="••••••"
+          value={newPin}
+          onChange={setNewPin}
+          autoComplete="new-password"
+          disabled={isPending}
+        />
+        {pinDirty && !pinValid ? (
+          <p className="text-[11px] font-bold text-red-500 mt-1">
+            الرقم السري يجب أن يتكون من ٦ أرقام.
+          </p>
+        ) : null}
+      </div>
       <IosButton
         loading={isPending}
-        disabled={!dirty || name.trim().length === 0}
+        disabled={!dirty || !pinValid || name.trim().length === 0}
       >
         حفظ
       </IosButton>
