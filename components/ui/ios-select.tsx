@@ -60,6 +60,7 @@ export function IosSelect({
   const [open, setOpen] = useState(false);
   const [openUp, setOpenUp] = useState(false);
   const [geometry, setGeometry] = useState<PanelGeometry | null>(null);
+  const [listMaxH, setListMaxH] = useState<number | null>(null);
   const rootRef = useRef<HTMLDivElement | null>(null);
   const triggerRef = useRef<HTMLButtonElement | null>(null);
   const panelRef = useRef<HTMLDivElement | null>(null);
@@ -87,6 +88,13 @@ export function IosSelect({
             ? { left: rect.left, width: rect.width, bottom: vh - rect.top + GAP }
             : { left: rect.left, width: rect.width, top: rect.bottom + GAP },
         );
+        // Never let the panel bleed off-screen: cap the list to the space
+        // actually available on the open side (minus a breathing margin),
+        // so the last option is always reachable by inner scroll.
+        const available = up
+          ? rect.top - GAP - 8
+          : vh - rect.bottom - GAP - 16;
+        setListMaxH(Math.max(120, Math.min(240, Math.floor(available))));
       }
     }
     setOpen(next);
@@ -190,7 +198,10 @@ export function IosSelect({
                 openUp ? "origin-bottom" : "origin-top"
               }`}
             >
-              <ul className="max-h-60 overflow-y-auto overscroll-contain py-1 no-scrollbar">
+              <ul
+                style={{ maxHeight: listMaxH ?? 240 }}
+                className="overflow-y-auto overscroll-contain py-1 pb-3 no-scrollbar"
+              >
                 {list.length === 0 ? (
                   <li>
                     <div className="px-4 py-4 text-xs text-gray-500 dark:text-white/40 text-center font-bold">
