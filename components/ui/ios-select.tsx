@@ -9,8 +9,11 @@
 // The panel renders in a document.body portal with position:fixed, measured
 // from the trigger rect — so it escapes overflow-hidden ancestors
 // (GlassCard, BottomSheet body) instead of being clipped to the form box.
-// It closes on outside tap, ancestor scroll, resize, or another select
-// opening (single-open behavior).
+// While open, page scroll/resize REPOSITIONS the panel (it stays glued to
+// its trigger) instead of closing it — closing on scroll made the list
+// unusable on mobile, where the URL bar fires scroll/resize mid-gesture.
+// It closes on outside tap, Escape, or another select opening
+// (single-open behavior).
 
 import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -70,38 +73,70 @@ export function IosSelect({
   // Portal needs document — skip it during SSR/prerender.
   const canPortal = typeof document !== "undefined";
 
+  /** Current trigger geometry, or null when the trigger is gone. */
+  function measurePanel(): {
+    up: boolean;
+    geometry: PanelGeometry;
+    listMaxH: number;
+  } | null {
+    const rect = triggerRef.current?.getBoundingClientRect();
+    if (!rect || (rect.width === 0 && rect.height === 0)) return null;
+    const vh = window.innerHeight;
+    const up = vh - rect.bottom < 300 && rect.top > vh - rect.bottom;
+    const GAP = 8;
+    const geometry: PanelGeometry = up
+      ? { left: rect.left, width: rect.width, bottom: vh - rect.top + GAP }
+      : { left: rect.left, width: rect.width, top: rect.bottom + GAP };
+    // Never let the panel bleed off-screen: cap the list to the space
+    // actually available on the open side (minus a breathing margin),
+    // so the last option is always reachable by inner scroll.
+    const available = up ? rect.top - GAP - 8 : vh - rect.bottom - GAP - 16;
+    const listMaxH = Math.max(120, Math.min(240, Math.floor(available)));
+    return { up, geometry, listMaxH };
+  }
+
+  function applyMeasurement(m: {
+    up: boolean;
+    geometry: PanelGeometry;
+    listMaxH: number;
+  }) {
+    setOpenUp(m.up);
+    setGeometry(m.geometry);
+    setListMaxH(m.listMaxH);
+  }
+
   function toggle() {
     if (disabled) return;
-    const next = !open;
-    if (next) {
-      window.dispatchEvent(
-        new CustomEvent("ios-select-opened", { detail: selectId }),
-      );
-      const rect = triggerRef.current?.getBoundingClientRect();
-      if (rect) {
-        const vh = window.innerHeight;
-        const up = vh - rect.bottom < 300 && rect.top > vh - rect.bottom;
-        const GAP = 8;
-        setOpenUp(up);
-        setGeometry(
-          up
-            ? { left: rect.left, width: rect.width, bottom: vh - rect.top + GAP }
-            : { left: rect.left, width: rect.width, top: rect.bottom + GAP },
-        );
-        // Never let the panel bleed off-screen: cap the list to the space
-        // actually available on the open side (minus a breathing margin),
-        // so the last option is always reachable by inner scroll.
-        const available = up
-          ? rect.top - GAP - 8
-          : vh - rect.bottom - GAP - 16;
-        setListMaxH(Math.max(120, Math.min(240, Math.floor(available))));
-      }
+    if (open) {
+      setOpen(false);
+      return;
     }
-    setOpen(next);
+    window.dispatchEvent(
+      new CustomEvent("ios-select-opened", { detail: selectId }),
+    );
+    const m = measurePanel();
+    if (m) applyMeasurement(m);
+    setOpen(true);
   }
 
   useEffect(() => {
     if (!open) return;
+    let raf = 0;
+    // Keep the fixed panel glued to its trigger across page scroll and
+    // viewport changes (mobile URL bar). Only give up when the trigger
+    // itself is gone.
+    function reposition() {
+      if (raf) return;
+      raf = requestAnimationFrame(() => {
+        raf = 0;
+        const m = measurePanel();
+        if (!m) {
+          setOpen(false);
+          return;
+        }
+        applyMeasurement(m);
+      });
+    }
     function onPointerDown(e: MouseEvent | TouchEvent) {
       const t = e.target as Node;
       // Trigger taps are handled by toggle; option taps must reach the
@@ -110,31 +145,37 @@ export function IosSelect({
       if (panelRef.current?.contains(t)) return;
       setOpen(false);
     }
-    function onScroll(e: Event) {
-      // Scrolling the option list itself is fine; any other scroll would
-      // detach the fixed panel from its trigger, so close instead.
+    function onInnerSafeScroll(e: Event) {
+      // Scrolling the option list itself needs no work; anything else
+      // moves the trigger, so re-glue the panel.
       if (panelRef.current?.contains(e.target as Node)) return;
-      setOpen(false);
+      reposition();
+    }
+    function onKey(e: KeyboardEvent) {
+      if (e.key === "Escape") setOpen(false);
     }
     function onOther(e: Event) {
       if ((e as CustomEvent<string>).detail !== selectId) setOpen(false);
     }
-    function onViewportChange() {
-      setOpen(false);
-    }
     document.addEventListener("mousedown", onPointerDown);
-    document.addEventListener("touchstart", onPointerDown);
-    document.addEventListener("scroll", onScroll, true);
+    document.addEventListener("touchstart", onPointerDown, { passive: true });
+    document.addEventListener("scroll", onInnerSafeScroll, {
+      capture: true,
+      passive: true,
+    });
+    window.addEventListener("resize", reposition);
+    window.addEventListener("keydown", onKey);
     window.addEventListener("ios-select-opened", onOther);
-    window.addEventListener("resize", onViewportChange);
-    window.addEventListener("orientationchange", onViewportChange);
     return () => {
+      cancelAnimationFrame(raf);
       document.removeEventListener("mousedown", onPointerDown);
       document.removeEventListener("touchstart", onPointerDown);
-      document.removeEventListener("scroll", onScroll, true);
+      document.removeEventListener("scroll", onInnerSafeScroll, {
+        capture: true,
+      } as EventListenerOptions);
+      window.removeEventListener("resize", reposition);
+      window.removeEventListener("keydown", onKey);
       window.removeEventListener("ios-select-opened", onOther);
-      window.removeEventListener("resize", onViewportChange);
-      window.removeEventListener("orientationchange", onViewportChange);
     };
   }, [open, selectId]);
 
