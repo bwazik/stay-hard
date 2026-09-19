@@ -8,37 +8,18 @@ import {
   getLeaderboard,
   type HomeDashboard,
 } from "@/lib/dashboard";
+import { formatCairoDay } from "@/lib/dates";
 import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui/empty-state";
+import { GlassCard } from "@/components/ui/glass-card";
 import { InfoCard } from "@/components/ui/info-card";
 import { IosButton } from "@/components/ui/ios-button";
 import { SectionHeader } from "@/components/ui/section-header";
 import { StatBubble } from "@/components/ui/stat-bubble";
 
-function formatDay(iso: string): string {
-  const parsed = new Date(`${iso}T00:00:00Z`);
-  if (Number.isNaN(parsed.getTime())) return iso;
-  // timeZone pinned: YYYY-MM-DD inputs are Cairo calendar dates and must
-  // render identically regardless of server timezone.
-  return parsed.toLocaleDateString("ar-EG", {
-    timeZone: "Africa/Cairo",
-    weekday: "long",
-    day: "numeric",
-    month: "long",
-  });
-}
-
 function firstNameOf(name: string): string {
   return name.trim().split(/\s+/)[0] ?? name;
-}
-
-function Card({ children }: { children: React.ReactNode }) {
-  return (
-    <section className="relative overflow-hidden bg-white/70 dark:bg-[#1c1c1e]/70 backdrop-blur-2xl rounded-[2rem] p-5 shadow-sm border border-black/5 dark:border-white/10">
-      {children}
-    </section>
-  );
 }
 
 function TaskRow({ label, badge }: { label: string; badge: React.ReactNode }) {
@@ -174,12 +155,12 @@ export default async function HomePage() {
     return (
       <div className="w-full">
         <div className="pt-4 pb-8 px-2 w-full">
-          <Card>
+          <GlassCard>
             <EmptyState
               title="تعذر تحميل البيانات"
               description="حاول مرة أخرى لاحقاً"
             />
-          </Card>
+          </GlassCard>
         </div>
       </div>
     );
@@ -215,20 +196,20 @@ export default async function HomePage() {
 
         {!dash.round || !dash.roundStarted ? null : (
           <p className="text-gray-500 dark:text-gray-400 font-bold mt-1">
-            {formatDay(dash.today)} · اليوم {dash.challengeDay ?? "—"} من التحدي
+            {formatCairoDay(dash.today)} · اليوم {dash.challengeDay ?? "—"} من التحدي
           </p>
         )}
       </div>
 
       <div className="pb-8 px-2 w-full space-y-5">
         {!dash.round ? (
-          <Card>
+          <GlassCard>
             <EmptyState
               icon={calendarIcon}
               title="لا توجد جولة نشطة حالياً"
               description="انتظر إعلان المشرف عن بداية الجولة الجديدة"
             />
-          </Card>
+          </GlassCard>
         ) : !dash.roundStarted ? (
           <InfoCard
             className=""
@@ -239,12 +220,12 @@ export default async function HomePage() {
                 ? "الجولة تبدأ غداً"
                 : `الجولة تبدأ خلال ${dash.daysUntilStart ?? "—"} أيام`
             }
-            subtitle={formatDay(cairoDayOf(dash.round.started_at))}
+            subtitle={formatCairoDay(cairoDayOf(dash.round.started_at))}
           />
         ) : (
           <>
             {/* Score hero */}
-            <Card>
+            <GlassCard>
               <div className="flex items-start justify-between gap-3">
                 <div>
                   <p className="text-[11px] font-black text-banhafade-accent uppercase tracking-[0.2em]">
@@ -283,6 +264,10 @@ export default async function HomePage() {
                   label="عادات مؤقتة"
                 />
                 <Stat
+                  value={String(dash.bonusTotal)}
+                  label="نوافل"
+                />
+                <Stat
                   value={String(dash.exerciseWeeksDone)}
                   label="أسابيع رياضية"
                 />
@@ -295,7 +280,7 @@ export default async function HomePage() {
                   label="تعديلات المشرف"
                 />
               </div>
-            </Card>
+            </GlassCard>
 
             {/* Day status banner */}
             {(() => {
@@ -317,7 +302,7 @@ export default async function HomePage() {
                     color="red"
                     icon={lockIcon}
                     title="اليوم مغلق"
-                    subtitle="انتهت مهلة التسجيل — الثالثة فجراً بتوقيت القاهرة"
+                    subtitle="انتهت مهلة التسجيل — منتصف الليل بتوقيت القاهرة"
                   />
                 );
               }
@@ -339,7 +324,7 @@ export default async function HomePage() {
                   title={
                     dash.hasTodayRow
                       ? "أكمل تسجيل اليوم"
-                      : "سجّل يومك قبل الثالثة فجراً"
+                      : "سجّل يومك قبل منتصف الليل"
                   }
                   subtitle={`متبقٍ ${left} من ${total} مهام`}
                 />
@@ -349,7 +334,7 @@ export default async function HomePage() {
             {/* Today's checklist */}
             <div>
               <SectionHeader title="تسجيل اليوم" />
-              <Card>
+              <GlassCard>
                 <div className="divide-y divide-black/5 dark:divide-white/10">
                   <TaskRow
                     label="الصلوات"
@@ -435,7 +420,7 @@ export default async function HomePage() {
                     {dash.hasTodayRow ? "تعديل تسجيل اليوم" : "تسجيل اليوم"}
                   </IosButton>
                 </div>
-              </Card>
+              </GlassCard>
             </div>
           </>
         )}

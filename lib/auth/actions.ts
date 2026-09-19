@@ -56,9 +56,7 @@ export async function login(
   if (signInError) {
     return { ok: false, error: INVALID_CREDENTIALS };
   }
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const { data: { user } } = await supabase.auth.getUser();
   if (!user) {
     return { ok: false, error: INVALID_CREDENTIALS };
   }

@@ -187,9 +187,22 @@ export interface AdminCheckinRecord {
   diet: string | null;
   sleep: string | null;
   quran: string | null;
+  quranPages: number | null;
   study: string | null;
+  studyMinutes: number | null;
   reels: string | null;
-  prayers: { prayer_name: string; status: string; location: string | null }[];
+  reelsMinutes: number | null;
+  bonus: {
+    qiyamRakat: number | null;
+    adhkar: string | null;
+    duha: boolean | null;
+    sunnahFajrBefore2: boolean | null;
+    sunnahDhuhrBefore4: boolean | null;
+    sunnahDhuhrAfter2: boolean | null;
+    sunnahMaghribAfter2: boolean | null;
+    sunnahIshaAfter2: boolean | null;
+  };
+  prayers: { prayer_name: string; prayed_at: string | null; location: string | null; khutbah: boolean | null }[];
   exercise: { weekStart: string; committed: boolean | null } | null;
   habits: { habitId: string; name: string; avoided: boolean | null }[];
 }
@@ -209,7 +222,9 @@ export async function getAdminCheckin(
 
   const { data: daily, error: dailyError } = await supabase
     .from("daily_checkins")
-    .select("id, diet, sleep, quran, study, reels")
+    .select(
+      "id, diet, sleep, quran, quran_pages, study, study_minutes, reels, reels_minutes, qiyam_rakat, adhkar, duha, sunnah_fajr_before_2, sunnah_dhuhr_before_4, sunnah_dhuhr_after_2, sunnah_maghrib_after_2, sunnah_isha_after_2",
+    )
     .eq("participant_id", participantId)
     .eq("round_id", roundId)
     .eq("date", date)
@@ -223,8 +238,19 @@ export async function getAdminCheckin(
         diet: string | null;
         sleep: string | null;
         quran: string | null;
+        quran_pages: number | string | null;
         study: string | null;
+        study_minutes: number | string | null;
         reels: string | null;
+        reels_minutes: number | string | null;
+        qiyam_rakat: number | string | null;
+        adhkar: string | null;
+        duha: boolean | null;
+        sunnah_fajr_before_2: boolean | null;
+        sunnah_dhuhr_before_4: boolean | null;
+        sunnah_dhuhr_after_2: boolean | null;
+        sunnah_maghrib_after_2: boolean | null;
+        sunnah_isha_after_2: boolean | null;
       }
     | null;
 
@@ -232,13 +258,15 @@ export async function getAdminCheckin(
   if (row) {
     const { data: prayerRows, error: prayerError } = await supabase
       .from("prayer_checkins")
-      .select("prayer_name, status, location")
+      .select("prayer_name, prayed_at, location, khutbah")
       .eq("checkin_id", row.id);
     if (prayerError) {
       throw new Error("تعذر تحميل الصلوات");
     }
     prayers =
-      (prayerRows as { prayer_name: string; status: string; location: string | null }[] | null) ?? [];
+      ((prayerRows as { prayer_name: string; prayed_at: string | null; location: string | null; khutbah: boolean | null }[] | null) ?? []).map(
+        (p) => ({ ...p, prayed_at: p.prayed_at ? p.prayed_at.slice(0, 5) : null }),
+      );
   }
 
   // Saturday starting the Cairo week that contains the date (weekday is a
@@ -301,8 +329,21 @@ export async function getAdminCheckin(
     diet: row?.diet ?? null,
     sleep: row?.sleep ?? null,
     quran: row?.quran ?? null,
+    quranPages: row?.quran_pages === null || row?.quran_pages === undefined ? null : Number(row.quran_pages),
     study: row?.study ?? null,
+    studyMinutes: row?.study_minutes === null || row?.study_minutes === undefined ? null : Number(row.study_minutes),
     reels: row?.reels ?? null,
+    reelsMinutes: row?.reels_minutes === null || row?.reels_minutes === undefined ? null : Number(row.reels_minutes),
+    bonus: {
+      qiyamRakat: row?.qiyam_rakat === null || row?.qiyam_rakat === undefined ? null : Number(row.qiyam_rakat),
+      adhkar: row?.adhkar ?? null,
+      duha: row?.duha ?? null,
+      sunnahFajrBefore2: row?.sunnah_fajr_before_2 ?? null,
+      sunnahDhuhrBefore4: row?.sunnah_dhuhr_before_4 ?? null,
+      sunnahDhuhrAfter2: row?.sunnah_dhuhr_after_2 ?? null,
+      sunnahMaghribAfter2: row?.sunnah_maghrib_after_2 ?? null,
+      sunnahIshaAfter2: row?.sunnah_isha_after_2 ?? null,
+    },
     prayers,
     exercise: ex ? { weekStart: saturday, committed: ex.committed } : null,
     habits,

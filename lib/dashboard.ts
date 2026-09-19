@@ -258,6 +258,8 @@ export interface HomeDashboard {
   daysSubmitted: number;
   habitsConfirmed: number;
   habitsProvisional: number;
+  /** Religious bonus sum (outside the 100, straight to confirmed). */
+  bonusTotal: number;
   adjustmentsSum: number;
   adjustmentsCount: number;
   exerciseWeeksDone: number;
@@ -293,6 +295,7 @@ export async function getHomeDashboard(
     daysSubmitted: 0,
     habitsConfirmed: 0,
     habitsProvisional: 0,
+    bonusTotal: 0,
     adjustmentsSum: 0,
     adjustmentsCount: 0,
     exerciseWeeksDone: 0,
@@ -379,6 +382,15 @@ export async function getHomeDashboard(
   );
   base.habitsProvisional = scoreRows.reduce(
     (s, r) => s + Number(r.breakdown?.bad_habits_provisional ?? 0),
+    0,
+  );
+  base.bonusTotal = scoreRows.reduce(
+    (s, r) =>
+      s +
+      Number(r.breakdown?.bonus_qiyam ?? 0) +
+      Number(r.breakdown?.bonus_adhkar ?? 0) +
+      Number(r.breakdown?.bonus_sunnah ?? 0) +
+      Number(r.breakdown?.bonus_duha ?? 0),
     0,
   );
 

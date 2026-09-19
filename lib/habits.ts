@@ -2,8 +2,9 @@ import "server-only";
 
 // Bad-habit reads + streak replay — server-side only, caller's own session,
 // RLS-enforced. No points are stored or trusted: confirmed/provisional state
-// is recomputed from the raw bad_habit_checkins ledger on every load, so the
-// ledger stays the single source of truth (replayable after any scoring fix).
+// is recomputed from the raw bad_habit_checkins ledger (+ violation hits) on
+// every load, so the ledger stays the single source of truth (replayable
+// after any scoring fix). Mirrors engine v3 semantics (migration 39).
 
 import { createClient } from "@/lib/supabase/server";
 import { getActiveRound, getCairoToday } from "@/lib/dashboard";
@@ -37,6 +38,12 @@ export interface RecentOutcome {
   avoided: boolean;
 }
 
+export interface ViolationOption {
+  id: string;
+  phrase: string;
+  breaksStreak: boolean;
+}
+
 export interface HabitState {
   habitId: string;
   name: string;
@@ -53,6 +60,10 @@ export interface HabitState {
   targetDate: string;
   isTargetToday: boolean;
   todayAvoided: boolean | null;
+  /** Violation ids selected for the target date (empty when avoided/null). */
+  todayHits: string[];
+  /** Active catalog options for the slip picker. */
+  violations: ViolationOption[];
   recent: RecentOutcome[];
 }
 
@@ -64,9 +75,10 @@ export interface HabitsPageState {
   totals: { confirmed: number; provisional: number };
 }
 
-export interface LedgerRow {
+/** Day state: 1 = success, 0 = failure, 2 = neutral (mild-only slip). */
+export interface LedgerDay {
   date: string;
-  avoided: boolean;
+  state: 1 | 0 | 2;
 }
 
 function shiftDate(iso: string, days: number): string {
@@ -75,17 +87,15 @@ function shiftDate(iso: string, days: number): string {
 }
 
 /**
- * 4-day segment replay (docs/03-scoring-rules.md + the Day 1–7 worked example:
- * rule 72's "confirmed immediately" phrasing is superseded by the example and
- * the spec's own segment algorithm — segments of 4 confirm as units).
- * - success: run+1, provisional += ppd; every 4th folds the segment into
- *   confirmed and starts a fresh segment.
- * - failure: current segment's provisional is discarded; confirmed untouched.
- * - missing calendar day: breaks consecutiveness like a failure for the
- *   in-progress run (a non-row is not a success), confirmed untouched.
+ * 4-day segment replay (docs/03-scoring-rules.md v2 + engine v3).
+ * - success: run+1, provisional += ppd; every 4th folds into confirmed.
+ * - failure: current segment's provisional discarded; confirmed untouched.
+ * - neutral: skipped entirely — no points, no reset, consecutiveness across
+ *   it preserved (matches the engine's CONTINUE semantics).
+ * - missing calendar day: breaks the run like a failure for the open segment.
  */
 export function replayStreak(
-  rows: LedgerRow[],
+  rows: LedgerDay[],
   pointsPerDay: number,
 ): { confirmed: number; provisional: number; runLength: number } {
   const ordered = [...rows].sort((a, b) => (a.date < b.date ? -1 : 1));
@@ -93,14 +103,15 @@ export function replayStreak(
   let provisional = 0;
   let run = 0;
   let prevDate: string | null = null;
+  const mildPoints = Math.ceil(pointsPerDay / 2);
   for (const row of ordered) {
     if (prevDate !== null && shiftDate(prevDate, 1) !== row.date) {
       run = 0;
       provisional = 0;
     }
-    if (row.avoided) {
+    if (row.state === 1 || row.state === 2) {
       run += 1;
-      provisional += pointsPerDay;
+      provisional += row.state === 1 ? pointsPerDay : mildPoints;
       if (run === 4) {
         confirmed += provisional;
         provisional = 0;
@@ -121,6 +132,7 @@ interface SelectionRow {
 }
 
 interface CheckinRow {
+  id: string;
   bad_habit_id: string;
   date: string;
   avoided: boolean;
@@ -143,7 +155,6 @@ export async function getHabitsPageState(
   const today = await getCairoToday();
   const roundStarted =
     new Date(round.started_at).getTime() <= Date.now();
-  const yesterday = shiftDate(today, -1);
 
   const { data: catalogRows } = await supabase
     .from("bad_habits")
@@ -174,15 +185,51 @@ export async function getHabitsPageState(
 
   const { data: ledgerRows } = await supabase
     .from("bad_habit_checkins")
-    .select("bad_habit_id, date, avoided")
+    .select("id, bad_habit_id, date, avoided")
     .eq("participant_id", participantId)
     .eq("round_id", round.id)
     .order("date");
   const ledger = (ledgerRows as CheckinRow[] | null) ?? [];
-  const ledgerByHabit = new Map<string, LedgerRow[]>();
+
+  // Violation hits for this round's check-ins + active catalog options.
+  const checkinIds = ledger.map((r) => r.id);
+  const hitsByCheckin = new Map<string, { violationId: string; breaks: boolean }[]>();
+  if (checkinIds.length > 0) {
+    const { data: hitRows } = await supabase
+      .from("bad_habit_violation_hits")
+      .select("checkin_id, violation_id, bad_habit_violations!inner(breaks_streak)")
+      .in("checkin_id", checkinIds);
+    for (const h of ((hitRows as {
+      checkin_id: string;
+      violation_id: string;
+      bad_habit_violations: { breaks_streak: boolean } | { breaks_streak: boolean }[];
+    }[] | null) ?? [])) {
+      const v = Array.isArray(h.bad_habit_violations)
+        ? h.bad_habit_violations[0]
+        : h.bad_habit_violations;
+      const list = hitsByCheckin.get(h.checkin_id) ?? [];
+      list.push({ violationId: h.violation_id, breaks: v?.breaks_streak ?? true });
+      hitsByCheckin.set(h.checkin_id, list);
+    }
+  }
+  const { data: violationRows } = await supabase
+    .from("bad_habit_violations")
+    .select("id, bad_habit_id, phrase, breaks_streak")
+    .eq("active", true)
+    .order("phrase");
+  const violationsByHabit = new Map<string, ViolationOption[]>();
+  for (const v of ((violationRows as {
+    id: string; bad_habit_id: string; phrase: string; breaks_streak: boolean;
+  }[] | null) ?? [])) {
+    const list = violationsByHabit.get(v.bad_habit_id) ?? [];
+    list.push({ id: v.id, phrase: v.phrase, breaksStreak: v.breaks_streak });
+    violationsByHabit.set(v.bad_habit_id, list);
+  }
+
+  const ledgerByHabit = new Map<string, { id: string; date: string; avoided: boolean }[]>();
   for (const row of ledger) {
     const list = ledgerByHabit.get(row.bad_habit_id) ?? [];
-    list.push({ date: row.date, avoided: row.avoided });
+    list.push({ id: row.id, date: row.date, avoided: row.avoided });
     ledgerByHabit.set(row.bad_habit_id, list);
   }
 
@@ -192,26 +239,24 @@ export async function getHabitsPageState(
     (c) => c.active || selections.has(c.id),
   );
 
-  let yesterdayEditable = false;
-  if (roundStarted) {
-    const { data: editable } = await supabase.rpc("checkin_date_is_editable", {
-      p_date: yesterday,
-    });
-    yesterdayEditable = editable === true;
-  }
-
   const habits: HabitState[] = shown.map((c) => {
     const rows = ledgerByHabit.get(c.id) ?? [];
+    const days: LedgerDay[] = rows.map((r) => {
+      if (r.avoided) return { date: r.date, state: 1 as const };
+      const hits = hitsByCheckin.get(r.id) ?? [];
+      if (hits.length === 0 || hits.some((h) => h.breaks)) {
+        return { date: r.date, state: 0 as const };
+      }
+      return { date: r.date, state: 2 as const };
+    });
     const { confirmed, provisional, runLength } = replayStreak(
-      rows,
+      days,
       c.pointsPerDay,
     );
     const selectionActive = selections.get(c.id) ?? false;
     const selected = selections.has(c.id);
     const canCheckIn = roundStarted && selected && selectionActive && c.active;
-    const hasYesterday = rows.some((r) => r.date === yesterday);
-    const targetDate =
-      yesterdayEditable && !hasYesterday ? yesterday : today;
+    const targetDate = today;
     const todayRow = rows.find((r) => r.date === targetDate) ?? null;
     const recent = [...rows]
       .sort((a, b) => (a.date < b.date ? 1 : -1))
@@ -231,7 +276,9 @@ export async function getHabitsPageState(
       targetDate,
       isTargetToday: targetDate === today,
       todayAvoided: todayRow ? todayRow.avoided : null,
-      recent,
+      todayHits: todayRow ? (hitsByCheckin.get(todayRow.id) ?? []).map((h) => h.violationId) : [],
+      violations: violationsByHabit.get(c.id) ?? [],
+      recent: recent.map((r) => ({ date: r.date, avoided: r.avoided })),
     };
   });
 

@@ -2,6 +2,7 @@ import { getCurrentParticipant } from "@/lib/auth/actions";
 import {
   getCheckinPageState,
   type CheckinValues,
+  type HistoryEntry,
   type PrayerName,
 } from "@/lib/checkin";
 import { formatCairoDay } from "@/lib/dates";
@@ -23,16 +24,29 @@ const PRAYER_LABELS: Record<string, string> = {
   isha: "العشاء",
 };
 
-const STATUS_LABELS: Record<string, string> = {
-  not_prayed: "لم يصلِّ",
-  late: "متأخر",
-  on_time: "في الوقت",
-};
-
 const LOCATION_LABELS: Record<string, string> = {
   home: "البيت",
   congregation: "جماعة",
 };
+
+function prayerText(
+  p:
+    | {
+        prayedAt: string | null;
+        location: string | null;
+        khutbah: boolean | null;
+      }
+    | undefined,
+): string {
+  if (!p) return "مصلتش";
+  if (p.location === "congregation" && p.khutbah !== null) {
+    return p.khutbah ? "في المسجد (مع الخطبة)" : "في المسجد (صليت فقط)";
+  }
+  if (p.prayedAt === null) return "مصلتش";
+  const when = p.prayedAt;
+  const where = p.location ? (LOCATION_LABELS[p.location] ?? "") : "";
+  return `${when} ${where}`.trim();
+}
 
 function shiftDate(iso: string, days: number): string {
   const ms = Date.parse(`${iso}T00:00:00Z`) + days * 86_400_000;
@@ -72,78 +86,170 @@ const checkIcon = (
   </svg>
 );
 
+function formatScoreBadge(points: number | undefined) {
+  if (points === undefined || points === 0) return null;
+  return (
+    <Badge color={points > 0 ? "accent" : "gray"}>
+      <span dir="ltr">{points > 0 ? `+${points}` : points}</span>
+    </Badge>
+  );
+}
+
 function HistoryCard({
   date,
   values,
+  score,
 }: {
   date: string;
   values: CheckinValues;
+  score?: HistoryEntry["score"];
 }) {
   const prayerByName = new Map(values.prayers.map((p) => [p.name, p]));
   const order: PrayerName[] = ["fajr", "dhuhr", "asr", "maghrib", "isha"];
+  const b = values.bonus;
+  const sunnahDone = [
+    b.sunnahFajrBefore2,
+    b.sunnahDhuhrBefore4,
+    b.sunnahDhuhrAfter2,
+    b.sunnahMaghribAfter2,
+    b.sunnahIshaAfter2,
+  ].filter((v) => v === true).length;
+  const bd = score?.breakdown;
+
   return (
     <GlassCard>
-      <SectionHeader title={formatCairoDay(date)} />
+      <div className="flex items-center justify-between gap-2 pb-2 mb-3 border-b border-black/5 dark:border-white/10">
+        <h3 className="text-sm font-bold text-gray-900 dark:text-white">
+          {formatCairoDay(date)}
+        </h3>
+        {score ? (
+          <Badge color="accent">
+            <span dir="ltr">&ensp;+{score.displayed}</span> نقطة
+          </Badge>
+        ) : null}
+      </div>
       <div className="space-y-2">
-        {order.map((name) => {
-          const p = prayerByName.get(name);
-          const text = !p
-            ? "—"
-            : p.status === "not_prayed"
-              ? STATUS_LABELS.not_prayed
-              : `${STATUS_LABELS[p.status]} (${LOCATION_LABELS[p.location ?? ""] ?? ""})`;
-          return (
-            <SummaryRow key={name} label={PRAYER_LABELS[name]} value={text} />
-          );
-        })}
+        {order.map((name) => (
+          <SummaryRow
+            key={name}
+            label={PRAYER_LABELS[name]}
+            value={prayerText(prayerByName.get(name))}
+          />
+        ))}
+        {bd?.prayer ? (
+          <div className="flex justify-end -mt-1 mb-1">
+            <Badge color="accent">مجموع الصلاة: +{bd.prayer}</Badge>
+          </div>
+        ) : null}
         <SummaryRow
           label="النظام الغذائي"
           value={
-            values.diet === "committed"
-              ? "التزمت"
-              : values.diet === null
-                ? "—"
-                : "كسكست"
+            <span className="flex items-center gap-1.5">
+              {values.diet === "committed"
+                ? "التزمت"
+                : values.diet === null
+                  ? "—"
+                  : "كسكست"}
+              {formatScoreBadge(bd?.diet)}
+            </span>
           }
         />
         <SummaryRow
           label="النوم"
           value={
-            values.sleep === null
-              ? "—"
-              : values.sleep === "yes"
-                ? "التزمت"
-                : "كسكست"
+            <span className="flex items-center gap-1.5">
+              {values.sleep === null
+                ? "—"
+                : values.sleep === "yes"
+                  ? "التزمت"
+                  : "كسكست"}
+              {formatScoreBadge(bd?.sleep)}
+            </span>
           }
         />
         <SummaryRow
           label="القرآن"
           value={
-            values.quran === "completed"
-              ? "التزمت"
-              : values.quran === null
-                ? "—"
-                : "كسكست"
+            <span className="flex items-center gap-1.5">
+              {values.quran === "completed"
+                ? `التزمت (${values.quranPages ?? "—"} صفحة)`
+                : values.quran === null
+                  ? "—"
+                  : "كسكست"}
+              {formatScoreBadge(bd?.quran)}
+            </span>
           }
         />
         <SummaryRow
           label="الدراسة أو عمل مفيد"
           value={
-            values.study === "done"
-              ? "التزمت"
-              : values.study === null
-                ? "—"
-                : "كسكست"
+            <span className="flex items-center gap-1.5">
+              {values.study === "done"
+                ? `التزمت (${values.studyMinutes ?? "—"} دقيقة)`
+                : values.study === null
+                  ? "—"
+                  : "كسكست"}
+              {formatScoreBadge(bd?.study)}
+            </span>
           }
         />
         <SummaryRow
           label="الريلز"
           value={
-            values.reels === null
-              ? "—"
-              : values.reels === "no"
-                ? "لم يشاهد"
-                : "شاهد"
+            <span className="flex items-center gap-1.5">
+              {values.reels === null
+                ? "—"
+                : values.reels === "no"
+                  ? "لم يشاهد"
+                  : `شاهد (${values.reelsMinutes ?? "—"} دقيقة)`}
+              {formatScoreBadge(bd?.reels)}
+            </span>
+          }
+        />
+        <SummaryRow
+          label="قيام الليل"
+          value={
+            <span className="flex items-center gap-1.5">
+              {b.qiyamRakat === null ? (
+                "—"
+              ) : (
+                <span dir="ltr">{b.qiyamRakat} ركعات</span>
+              )}
+              {formatScoreBadge(bd?.bonus_qiyam)}
+            </span>
+          }
+        />
+        <SummaryRow
+          label="الأذكار"
+          value={
+            <span className="flex items-center gap-1.5">
+              {b.adhkar === null
+                ? "—"
+                : b.adhkar === "morning"
+                  ? "الصباح"
+                  : b.adhkar === "evening"
+                    ? "المساء"
+                    : "الاثنين"}
+              {formatScoreBadge(bd?.bonus_adhkar)}
+            </span>
+          }
+        />
+        <SummaryRow
+          label="الضحى"
+          value={
+            <span className="flex items-center gap-1.5">
+              {b.duha === null ? "—" : b.duha ? "صليت" : "لا"}
+              {formatScoreBadge(bd?.bonus_duha)}
+            </span>
+          }
+        />
+        <SummaryRow
+          label="السنن"
+          value={
+            <span className="flex items-center gap-1.5">
+              {sunnahDone === 0 ? "—" : <span dir="ltr">{sunnahDone}/5</span>}
+              {formatScoreBadge(bd?.bonus_sunnah)}
+            </span>
           }
         />
       </div>
@@ -201,6 +307,7 @@ export default async function ChallengePage() {
                 initial={state.existing}
                 isDay1={state.isDay1}
                 isTargetToday={state.isTargetToday}
+                isFriday={state.isFriday}
                 descriptions={state.descriptions}
               />
             </div>
@@ -278,6 +385,7 @@ export default async function ChallengePage() {
                   key={`${entry.date}`}
                   date={entry.date}
                   values={entry.values}
+                  score={entry.score}
                 />
               ))}
             </div>

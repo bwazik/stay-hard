@@ -7,7 +7,7 @@
 // participant selections and ledger rows are never read here.
 
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 
 import type { AdminHabitRow } from "@/lib/admin";
 import { Badge } from "@/components/ui/badge";
@@ -18,7 +18,15 @@ import { IosInput } from "@/components/ui/ios-input";
 import { IosTextarea } from "@/components/ui/ios-textarea";
 import { useIosAlert } from "@/components/ui/ios-alert";
 import { useToast } from "@/components/ui/toast";
-import { createHabit, updateHabit } from "./habit-actions";
+import {
+  createHabit,
+  updateHabit,
+  deleteHabit,
+  createViolation,
+  updateViolation,
+  getHabitViolations,
+  type ViolationRow,
+} from "./habit-actions";
 
 const pencilIcon = (
   <svg
@@ -71,6 +79,23 @@ const restoreIcon = (
   </svg>
 );
 
+const pauseIcon = (
+  <svg
+    xmlns="http://www.w3.org/2000/svg"
+    fill="none"
+    viewBox="0 0 24 24"
+    strokeWidth="2"
+    stroke="currentColor"
+    className="w-4 h-4"
+  >
+    <path
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      d="M15.75 5.25v13.5m-7.5-13.5v13.5"
+    />
+  </svg>
+);
+
 export function CreateHabitForm({ onDone }: { onDone?: () => void }) {
   const router = useRouter();
   const { toast } = useToast();
@@ -83,7 +108,10 @@ export function CreateHabitForm({ onDone }: { onDone?: () => void }) {
     event.preventDefault();
     const parsed = Number(points);
     if (!Number.isInteger(parsed) || parsed < 1) {
-      toast({ type: "error", message: "النقاط يجب أن تكون رقماً صحيحاً موجباً." });
+      toast({
+        type: "error",
+        message: "النقاط يجب أن تكون رقماً صحيحاً موجباً.",
+      });
       return;
     }
     startTransition(async () => {
@@ -104,10 +132,9 @@ export function CreateHabitForm({ onDone }: { onDone?: () => void }) {
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
       <IosInput
-        label="اسم العادة (داخلي، بالإنجليزية)"
+        label="اسم العادة"
         id="new-habit-name"
         type="text"
-        dir="ltr"
         placeholder="مثال: ضرب العشرة"
         value={name}
         onChange={setName}
@@ -150,10 +177,31 @@ function EditHabitForm({
 }) {
   const router = useRouter();
   const { toast } = useToast();
+  const confirm = useIosAlert();
   const [isPending, startTransition] = useTransition();
   const [name, setName] = useState(habit.name);
   const [points, setPoints] = useState(String(habit.points_per_day));
   const [description, setDescription] = useState(habit.description ?? "");
+
+  async function handleDelete() {
+    const ok = await confirm({
+      title: "حذف العادة نهائياً؟",
+      message: `هل أنت متأكد من حذف «${habit.name}» نهائياً؟ سيتم مسح العادة وجميع كلماتها وسجلاتها للمشاركين تماماً وإعادة احتساب النقاط.`,
+      confirmText: "حذف نهائياً",
+      cancelText: "إلغاء",
+    });
+    if (!ok) return;
+    startTransition(async () => {
+      const result = await deleteHabit(habit.id);
+      if (result.ok) {
+        toast({ type: "success", message: "تم حذف العادة نهائياً" });
+        router.refresh();
+        onDone();
+      } else {
+        toast({ type: "error", message: result.error ?? "تعذر حذف العادة" });
+      }
+    });
+  }
 
   function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -163,7 +211,10 @@ function EditHabitForm({
       return;
     }
     if (!Number.isInteger(parsed) || parsed < 1) {
-      toast({ type: "error", message: "النقاط يجب أن تكون رقماً صحيحاً موجباً." });
+      toast({
+        type: "error",
+        message: "النقاط يجب أن تكون رقماً صحيحاً موجباً.",
+      });
       return;
     }
     startTransition(async () => {
@@ -187,10 +238,9 @@ function EditHabitForm({
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
       <IosInput
-        label="الاسم"
+        label="اسم العادة"
         id={`habit-name-${habit.id}`}
         type="text"
-        dir="ltr"
         value={name}
         onChange={setName}
         disabled={isPending}
@@ -215,8 +265,182 @@ function EditHabitForm({
         onChange={(event) => setDescription(event.target.value)}
         disabled={isPending}
       />
-      <IosButton loading={isPending}>حفظ</IosButton>
+      <div className="pt-2 space-y-2">
+        <IosButton loading={isPending}>حفظ التعديلات</IosButton>
+        <IosButton
+          type="button"
+          variant="danger"
+          size="md"
+          disabled={isPending}
+          onClick={handleDelete}
+        >
+          حذف العادة نهائياً
+        </IosButton>
+      </div>
     </form>
+  );
+}
+
+function ViolationsEditor({ habitId }: { habitId: string }) {
+  const { toast } = useToast();
+  const [isPending, startTransition] = useTransition();
+  const [items, setItems] = useState<ViolationRow[] | null>(null);
+  const [phrase, setPhrase] = useState("");
+  const [breaks, setBreaks] = useState(true);
+
+  function load() {
+    startTransition(async () => {
+      const result = await getHabitViolations(habitId);
+      if (result.ok) {
+        setItems(result.violations ?? []);
+      } else {
+        toast({ type: "error", message: result.error ?? "حدث خطأ غير متوقع" });
+      }
+    });
+  }
+
+  // Lazy load on mount (editor mounts only when expanded).
+  useEffect(() => {
+    load();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  function handleAdd(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (phrase.trim().length === 0) {
+      toast({ type: "error", message: "نص المخالفة مطلوب." });
+      return;
+    }
+    startTransition(async () => {
+      const result = await createViolation({
+        habitId,
+        phrase: phrase.trim(),
+        breaksStreak: breaks,
+      });
+      if (result.ok) {
+        setPhrase("");
+        toast({ type: "success", message: "تمت الإضافة" });
+        load();
+      } else {
+        toast({ type: "error", message: result.error ?? "حدث خطأ غير متوقع" });
+      }
+    });
+  }
+
+  function toggleActive(v: ViolationRow) {
+    startTransition(async () => {
+      const result = await updateViolation({
+        id: v.id,
+        phrase: v.phrase,
+        breaksStreak: v.breaks_streak,
+        active: !v.active,
+      });
+      if (result.ok) {
+        toast({ type: "success", message: "تم الحفظ بنجاح" });
+        load();
+      } else {
+        toast({ type: "error", message: result.error ?? "حدث خطأ غير متوقع" });
+      }
+    });
+  }
+
+  function toggleBreaks(v: ViolationRow) {
+    startTransition(async () => {
+      const result = await updateViolation({
+        id: v.id,
+        phrase: v.phrase,
+        breaksStreak: !v.breaks_streak,
+        active: v.active,
+      });
+      if (result.ok) {
+        toast({ type: "success", message: "تم الحفظ بنجاح" });
+        load();
+      } else {
+        toast({ type: "error", message: result.error ?? "حدث خطأ غير متوقع" });
+      }
+    });
+  }
+
+  return (
+    <div className="mt-3 border-t border-black/5 dark:border-white/10 pt-3 space-y-2">
+      <p className="text-[11px] font-black text-gray-500 dark:text-gray-400">
+        كلمات التعثر (يختار منها المشارك عند «كسكست»)
+      </p>
+      {items === null ? (
+        <p className="text-[11px] text-gray-400">جارٍ التحميل…</p>
+      ) : items.length === 0 ? (
+        <p className="text-[11px] text-gray-400">
+          لا توجد كلمات بعد — التعثر يُسجَّل بدون تفاصيل.
+        </p>
+      ) : (
+        items.map((v) => (
+          <div
+            key={v.id}
+            className={`flex items-center gap-2 py-1.5 px-2.5 rounded-xl bg-black/5 dark:bg-white/5 ${!v.active ? "opacity-50" : ""}`}
+          >
+            <span className="flex-1 min-w-0 truncate text-xs font-bold text-gray-900 dark:text-white">
+              {v.phrase}
+            </span>
+            <button
+              type="button"
+              onClick={() => toggleBreaks(v)}
+              disabled={isPending}
+              title={
+                v.breaks_streak
+                  ? "تكسكسة السلسلة — اضغط للتخفيف"
+                  : "خفيفة — اضغط للتشديد"
+              }
+              className="cursor-pointer disabled:opacity-50"
+            >
+              <Badge color={v.breaks_streak ? "danger" : "gray"}>
+                {v.breaks_streak ? "تكسكس" : "خفيفة"}
+              </Badge>
+            </button>
+            <button
+              type="button"
+              onClick={() => toggleActive(v)}
+              disabled={isPending}
+              className="cursor-pointer disabled:opacity-50"
+            >
+              <Badge color={v.active ? "success" : "gray"}>
+                {v.active ? "مفعّلة" : "موقوفة"}
+              </Badge>
+            </button>
+          </div>
+        ))
+      )}
+      <form onSubmit={handleAdd} className="flex items-center gap-2 pt-2">
+        <input
+          type="text"
+          value={phrase}
+          onChange={(e) => setPhrase(e.target.value)}
+          placeholder="كلمة أو وصف جديد..."
+          disabled={isPending}
+          className="flex-1 min-w-0 rounded-2xl bg-black/5 dark:bg-white/10 border-0 text-xs px-3.5 py-2.5 focus:bg-white dark:focus:bg-black focus:ring-2 focus:ring-banhafade-accent/50 outline-none"
+        />
+        <button
+          type="button"
+          onClick={() => setBreaks(!breaks)}
+          disabled={isPending}
+          title="هل تكسكس السلسلة؟"
+          className="cursor-pointer disabled:opacity-50"
+        >
+          <Badge color={breaks ? "danger" : "gray"}>
+            {breaks ? "تكسكس" : "خفيفة"}
+          </Badge>
+        </button>
+        <div className="shrink-0">
+          <IosButton
+            type="submit"
+            size="sm"
+            className="w-auto px-4"
+            loading={isPending}
+          >
+            إضافة
+          </IosButton>
+        </div>
+      </form>
+    </div>
   );
 }
 
@@ -231,6 +455,7 @@ function HabitRow({
   const { toast } = useToast();
   const confirm = useIosAlert();
   const [isPending, startTransition] = useTransition();
+  const [expanded, setExpanded] = useState(false);
 
   function setActive(nextActive: boolean) {
     startTransition(async () => {
@@ -249,15 +474,34 @@ function HabitRow({
     });
   }
 
+  async function handleDelete() {
+    const ok = await confirm({
+      title: "حذف العادة نهائياً؟",
+      message: `هل أنت متأكد من حذف «${habit.name}» نهائياً؟ سيتم مسح العادة وجميع كلماتها وسجلاتها للمشاركين تماماً وإعادة احتساب النقاط.`,
+      confirmText: "حذف نهائياً",
+      cancelText: "إلغاء",
+    });
+    if (!ok) return;
+    startTransition(async () => {
+      const result = await deleteHabit(habit.id);
+      if (result.ok) {
+        toast({ type: "success", message: "تم حذف العادة نهائياً" });
+        router.refresh();
+      } else {
+        toast({ type: "error", message: result.error ?? "تعذر حذف العادة" });
+      }
+    });
+  }
+
   async function handleToggleActive() {
     if (!habit.active) {
       setActive(true);
       return;
     }
     const ok = await confirm({
-      title: "تأكيد التعطيل؟",
-      message: habit.name,
-      confirmText: "تعطيل",
+      title: "إيقاف مؤقت للعادة؟",
+      message: `إيقاف «${habit.name}» سيخفيها من لوحة تسجيل المشتركين الجدد دون حذف بياناتها المسجلة سابقاً.`,
+      confirmText: "إيقاف مؤقت",
       cancelText: "إلغاء",
     });
     if (ok) setActive(false);
@@ -265,50 +509,73 @@ function HabitRow({
 
   return (
     <div
-      className={`liquid-glass rounded-[1.5rem] p-4 border border-white/20 shadow-sm flex items-center gap-3 ${
+      className={`liquid-glass rounded-[1.5rem] p-4 border border-white/20 shadow-sm ${
         !habit.active ? "opacity-60 grayscale" : ""
       }`}
     >
-      <div className="flex-1 min-w-0">
-        <p
-          dir="ltr"
-          className="truncate text-left text-sm font-black text-gray-900 dark:text-white"
-        >
-          {habit.name}
-        </p>
-        <p className="truncate text-[10px] text-gray-500 dark:text-gray-400 font-bold mt-0.5">
-          <span dir="ltr">+{habit.points_per_day}</span> / يوم
-          {habit.description ? ` · ${habit.description}` : ""}
-        </p>
+      <div className="flex items-center gap-3">
+        <div className="flex-1 min-w-0">
+          <p className="truncate text-sm font-black text-gray-900 dark:text-white">
+            {habit.name}
+          </p>
+          <p className="truncate text-[10px] text-gray-500 dark:text-gray-400 font-bold mt-0.5">
+            <span dir="ltr">+{habit.points_per_day}</span> / يوم
+            {habit.description ? ` · ${habit.description}` : ""}
+          </p>
+        </div>
+        <div className="shrink-0 hidden min-[380px]:block">
+          <Badge color={habit.active ? "success" : "gray"}>
+            {habit.active ? "مفعّلة" : "موقوفة"}
+          </Badge>
+        </div>
+        <div className="shrink-0 flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => onEdit(habit)}
+            aria-label={`تعديل ${habit.name}`}
+            title="تعديل"
+            className="p-2 rounded-full bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300 active:scale-95 transition-transform cursor-pointer"
+          >
+            {pencilIcon}
+          </button>
+          <button
+            type="button"
+            onClick={handleToggleActive}
+            disabled={isPending}
+            aria-label={
+              habit.active ? `إيقاف مؤقت ${habit.name}` : `تفعيل ${habit.name}`
+            }
+            title={habit.active ? "إيقاف مؤقت (تعطيل)" : "إعادة تفعيل"}
+            className={`p-2 rounded-full active:scale-95 transition-transform cursor-pointer disabled:opacity-50 ${
+              habit.active
+                ? "bg-amber-100 dark:bg-amber-900/30 text-amber-600 dark:text-amber-400"
+                : "bg-green-100 dark:bg-green-900/30 text-green-600 dark:text-green-400"
+            }`}
+          >
+            {habit.active ? pauseIcon : restoreIcon}
+          </button>
+          <button
+            type="button"
+            onClick={handleDelete}
+            disabled={isPending}
+            aria-label={`حذف ${habit.name} نهائياً`}
+            title="حذف نهائياً"
+            className="p-2 rounded-full bg-red-100 dark:bg-red-900/30 text-red-600 dark:text-red-400 active:scale-95 transition-transform cursor-pointer disabled:opacity-50"
+          >
+            {trashIcon}
+          </button>
+          <button
+            type="button"
+            onClick={() => setExpanded((v) => !v)}
+            aria-label="كلمات التعثر"
+            title="كلمات التعثر"
+            className="p-2 rounded-full bg-black/5 dark:bg-white/10 text-gray-600 dark:text-gray-300 active:scale-95 transition-transform cursor-pointer text-[10px] font-black"
+          >
+            كلمات
+          </button>
+        </div>
       </div>
-      <div className="shrink-0 hidden min-[380px]:block">
-        <Badge color={habit.active ? "success" : "gray"}>
-          {habit.active ? "مفعّلة" : "موقوفة"}
-        </Badge>
-      </div>
-      <div className="shrink-0 flex items-center gap-2">
-        <button
-          type="button"
-          onClick={() => onEdit(habit)}
-          aria-label={`تعديل ${habit.name}`}
-          className="p-2 rounded-full bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300 active:scale-95 transition-transform cursor-pointer"
-        >
-          {pencilIcon}
-        </button>
-        <button
-          type="button"
-          onClick={handleToggleActive}
-          disabled={isPending}
-          aria-label={habit.active ? `تعطيل ${habit.name}` : `تفعيل ${habit.name}`}
-          className={`p-2 rounded-full active:scale-95 transition-transform cursor-pointer disabled:opacity-50 ${
-            habit.active
-              ? "bg-red-100 dark:bg-red-900/30 text-red-600 dark:text-red-400"
-              : "bg-gray-100 dark:bg-gray-800 text-gray-600 dark:text-gray-300"
-          }`}
-        >
-          {habit.active ? trashIcon : restoreIcon}
-        </button>
-      </div>
+      {expanded ? <ViolationsEditor habitId={habit.id} /> : null}
     </div>
   );
 }

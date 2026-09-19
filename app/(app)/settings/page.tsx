@@ -196,7 +196,7 @@ export default async function SettingsPage() {
 
         <div className="text-center py-6">
           <span className="text-[10px] font-black text-gray-300 dark:text-gray-700 uppercase tracking-[0.5em]">
-            STAY HARD v0.1.0
+            STAY HARD v0.2.0
           </span>
         </div>
       </div>

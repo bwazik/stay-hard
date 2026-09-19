@@ -14,8 +14,6 @@ import { isCurrentUserAdmin } from "@/lib/auth/session";
 import { getActiveRound } from "@/lib/dashboard";
 import {
   EDITABLE_SCORING_KEYS,
-  LOCKED_SCORING_KEY,
-  LOCKED_SCORING_VALUE,
   type EditableScoringKey,
 } from "@/lib/scoring-config";
 
@@ -72,10 +70,10 @@ export async function seedRoundScoring(
 }
 
 /**
- * Replaces the active round's full 11-key configuration in one upsert.
- * prayer_not_prayed is forced to 0 server-side (spec principle:
- * unsuccessful → 0) regardless of what the client sends. Other rounds are
- * never touched (round_id is pinned to the active round, PK-scoped).
+ * Replaces the active round's full 25-key v2 configuration in one upsert.
+ * Missed prayers, reels 45+ and unselected bonus read as 0 in the engine with
+ * no key (spec principle: unsuccessful → 0). Other rounds are never touched
+ * (round_id is pinned to the active round, PK-scoped).
  */
 export async function saveScoringConfig(input: {
   roundId: string;
@@ -103,8 +101,8 @@ export async function saveScoringConfig(input: {
     }));
   rows.push({
     round_id: id,
-    activity_key: LOCKED_SCORING_KEY,
-    points: LOCKED_SCORING_VALUE,
+    activity_key: "prayer_not_prayed",
+    points: 0,
   });
 
   const supabase = await createClient();

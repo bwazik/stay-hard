@@ -8,7 +8,7 @@ All decisions from initial planning are resolved. This file now exists to log an
 - [x] **Daily base point values (100 pts)** → Prayer 40, Diet 15, Sleep 10, Quran 10, Study 15, Reels 10. See `specs/03-scoring-rules.md`.
 - [x] **Prayer scoring matrix** → 8 pts max/prayer. See `specs/03-scoring-rules.md`.
 - [x] **Weekly exercise scoring** → flat +20/completed, outside the daily base. See `specs/03-scoring-rules.md`.
-- [x] **Daily deadline** → 3:00 AM Africa/Cairo, no grace period, missed day = 0. See `specs/05-timezone-and-deadlines.md`.
+- [x] **Daily deadline** → 12:00 Midnight Africa/Cairo (normal day ending), no grace period, missed day = 0. See `docs/05-timezone-and-deadlines.md`.
 - [x] **Reset behavior** → immediate; reset day becomes Day 1 of the new round. See `specs/05-timezone-and-deadlines.md`.
 - [x] **Provisional bad-habit points on the leaderboard** → visible, labeled, count toward the displayed total. See `specs/03-scoring-rules.md`.
 - [x] **Scoring engine** → PostgreSQL functions/triggers, no Edge Function needed initially. See `specs/03-scoring-rules.md`.
@@ -17,9 +17,42 @@ All decisions from initial planning are resolved. This file now exists to log an
 - [x] **Language** → the entire application is Arabic-only, single language, RTL, no switcher. See `specs/00-overview.md` and `specs/01-architecture.md`.
 - [x] **Username character set** → Latin/numeric only, no transliteration layer. `username` is the login handle; `name` (can be Arabic) is the display identity shown everywhere in the UI. See `specs/04-auth.md`.
 
+## Resolved (scoring v2 redesign — all locked, values in `docs/03-scoring-rules.md`)
+
+- [x] **Prayer times source** → Aladhan `timingsByCity` (Cairo/EG/method 5), rolling 7-day DB cache + lazy backfill; cache authoritative for scoring; API failure never blocks check-ins.
+- [x] **Prayer windows** → API starts, chained ends, Isha ends 12:00 AM Cairo clock; per-row start/end snapshots; after-window is a separate state.
+- [x] **Delay model** → relative thirds (early/mid/late) per prayer per date; shared-band lean adopted as thirds; values 6/5/4 base +2 congregation (after-window 2+2, missed 0).
+- [x] **Location effect** → flat +2 congregation bonus on all prayed states, timing primary.
+- [x] **Friday** → dhuhr becomes Jumuah; mosque: khutbah→8, only→6; home: thirds, no bonus; Friday max 8 (day stays 100).
+- [x] **Violations catalog** → generic reusable (`bad_habit_violations` + hits junction, phrase/breaks_streak/active); UI تجنبت/كسكست → word picker; breaking violations zero points and reset the run; mild violations award half points rounded up (`ceil(points_per_day / 2.0)`) and advance the 4-day confirmation run.
+- [x] **Study** → gated time tiers (commit first; 1–14→2, 15–39→5, 40–89→8, 90+→12); "Study or Something Useful", max 12.
+- [x] **Quran** → pages tiers (1–2→4, 3–4→7, 5+→10), low cap, max 10.
+- [x] **Diet/Sleep** → binary fixed (10 each); diet violation-catalog idea explicitly dropped.
+- [x] **Reels** → minutes input, 4 bands (8/6/3/0), inside the 100.
+- [x] **100 composition** → 40/10/10/10/12/8 = 100, single balancing unit.
+- [x] **Bonus** → outside 100, per-item caps only: qiyam +5/2 (max 20), adhkar 4+4, sunnah +2 × 12 rakat-units, duha +4; ceiling 86 kept as specified.
+- [x] **Bad-habit values** → 3/4/5 mapping locked as tabled; uncapped; streak mechanics unchanged.
+- [x] **Exercise** → unchanged (+20, Friday-only, Sat–Fri).
+- [x] **Old rounds** → disposable; destructive migrations allowed.
+- [x] **round_totals exercise debt** → fix hardcoded 20 → `scoring_config` in v2.
+- [x] **Bonus in totals** → bonus slices in `breakdown`, counted in confirmed/displayed; `round_totals` shape unchanged.
+
+## Resolved (scoring v2 implementation)
+
+- [x] **Migrations 33–47 applied** → cache, prayer rework, daily columns, violation catalog, habit values, seed v2, engine v3 + fixes (record-null trap, Friday branch order, isha Cairo-date), round_totals exercise-from-config, hits DELETE window, bonus task keys, status nullable, Friday-mosque shape. Fresh v2 round opened 2026-09-19; old round preserved but inactive.
+- [x] **Coherency CHECK is NOT VALID** → legacy v1 prayer rows grandfathered; new writes enforced (incl. Friday-mosque shape branch).
+- [x] **Record null-check trap (lesson)** → never `record IS NOT NULL` in plpgsql (false when any field is null); use FOUND-derived booleans. Caused the all-zero daily slices in first fixture run.
+- [x] **Isha post-midnight rule** → windows ending next Cairo day + pre-noon wall time reinterpret on date+1 (UTC-date comparison was wrong: midnight Cairo = 21:00 UTC same day).
+- [x] **Slice labeling is by CURRENT status** → a later break zeroes earlier provisional slices (worked-example behavior); confirmation retro-labels its 4 days confirmed. Fixture-verified.
+- [x] **Violation catalog ships empty** → admin adds words via UI; no seed phrases.
+- [x] **Aladhan coordinates endpoint** → timingsByCity ignores city params; `timings/{date}?lat=30.0444&lon=31.2357&method=5` is authoritative. Fixed in cron lib + backfill.
+- [x] **Cron auth** → CRON_SECRET bearer when set; Vercel schedule `0 1 * * *` (post-lock, pre-Fajr). Must be set in Vercel env.
+- [x] **Sunnah storage** → 5 group columns weighted x[2,4,2,2,2] rakat-units (= 12 x +2 = 24 max), one toggle per group in UI.
+
 ## Open
 
-None currently. Log new items here as they come up during implementation.
+- Set CRON_SECRET in Vercel env (else cron route runs unauthenticated).
+- Watch first-round leaderboard spread (bonus ceiling 86, habits uncapped) and tune per-item values if one source dominates.
 
 ## Resolved (implementation)
 
@@ -56,7 +89,7 @@ None currently. Log new items here as they come up during implementation.
 - [x] **QA: leaderboard revalidation on participant saves** → check-in/exercise/habit saves now also revalidate `/leaderboard` (previously only their own page + `/home`).
 - [x] **Admin-managed display texts (descriptions)** → `bad_habits.description` column + new `task_descriptions` table (fixed key set: 6 tasks + 5 prayers, seeded empty). Readable by all authenticated, writable by admins only; display-only, never scoring; empty = hidden. Prayer keys use a separate `prayer_*` namespace from scoring keys.
 - [x] **UI kit completion (Fadebook parity pass)** → new `components/ui` ports: `glass-card` (single owner, replaces ~36 copies), `summary-row`, `chip-group`, `ios-textarea`, `ios-select` (single-select, open-up + single-open behavior), `ios-alert` (`IosAlertProvider` + `useIosAlert()` Promise confirm; mounted in root layout), `bottom-sheet` (hides bottom nav while open via new `nav-visibility` context), `lib/dates.ts` (`formatCairoDay`, single Cairo day-label owner). Pre-existing logged decisions unchanged (OTP login stays; Friday-only exercise stays — now also a visual lock, not just a toast).
-- [x] **Destructive habit check-in confirms** → `لم أتجنب` (resets the streak ledger's provisional run) now requires an `ios-alert` confirm, same tier as admin disables/resets. Positive check-ins save directly.
+- [x] **Destructive habit check-in confirms** → `كسكست` (resets the streak ledger's provisional run) now requires an `ios-alert` confirm, same tier as admin disables/resets. Positive check-ins save directly.
 - [x] **Admin creates live in bottom sheets; row edits stay inline** → participant/habit/adjustment creation moved to `BottomSheet`; per-row editing unchanged. Task texts collapsed to one panel + single save-all (loops per-key save action).
 - [x] **Nav order/labels** → الرئيسية / التحدي / العادات السيئة / الترتيب / مساعدة (+ الإدارة): frequency-ordered, short labels for 360px, explicit bad-habits label. Active-pill math fixed to right-edge rects (RTL-robust).
 - [x] **Profile photos (admin-only, migration 32)** → `participants.avatar_path` + public `avatars` bucket (plain `<img>`, no signed URLs) with unguessable uuid paths, 2MB + jpeg/png/webp limits, 256px client-side jpeg downscale. Uploads go browser→Storage direct under admin-only RLS policies (`is_admin()`); the row write goes through the existing `updateParticipant` action which shape-validates the path. Only admins set/remove (no participant self-write); display is group-wide via `public_participants` (same visibility as names). Deferred upload on save (no orphans on cancel); replaced files deleted best-effort. Advisors: no new findings (the two `security_definer_view` ERRORs on `round_totals`/`public_participants` pre-date this change and are intentional — the leaderboard requires definer semantics).

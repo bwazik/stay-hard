@@ -1,7 +1,7 @@
 // Shareable help content (server components, no data). ScoringGuide is the
 // full points reference also shown on /help; UsageGuide is the short
-// how-to shown in the settings sheet. All copy is spec-factual
-// (docs/03-scoring-rules.md, docs/05-timezone-and-deadlines.md).
+// how-to shown in the settings sheet. All copy follows docs/03-scoring-rules.md
+// (scoring v2) and docs/05-timezone-and-deadlines.md.
 
 import { Badge } from "@/components/ui/badge";
 import { GlassCard } from "@/components/ui/glass-card";
@@ -71,17 +71,20 @@ export function ScoringGuide() {
             />
             <SummaryRow
               label="النظام الغذائي"
-              value={<span dir="ltr">15</span>}
+              value={<span dir="ltr">10</span>}
             />
             <SummaryRow label="النوم" value={<span dir="ltr">10</span>} />
-            <SummaryRow label="القرآن" value={<span dir="ltr">10</span>} />
             <SummaryRow
-              label="الدراسة / الإنتاجية"
-              value={<span dir="ltr">15</span>}
+              label="القرآن (صفحات)"
+              value={<span dir="ltr">10</span>}
             />
             <SummaryRow
-              label="تجنّب الريلز"
-              value={<span dir="ltr">10</span>}
+              label="الدراسة / عمل مفيد (بالمدة)"
+              value={<span dir="ltr">12</span>}
+            />
+            <SummaryRow
+              label="تجنّب الريلز (بالدقائق)"
+              value={<span dir="ltr">8</span>}
             />
           </div>
         </GlassCard>
@@ -92,23 +95,190 @@ export function ScoringGuide() {
         <GlassCard>
           <div className="space-y-2">
             <SummaryRow
-              label="في وقتها + جماعة"
+              label="الثلث الأول + جماعة"
               value={<span dir="ltr">8</span>}
               valueClass="text-banhafade-accent"
             />
             <SummaryRow
-              label="في وقتها + في البيت"
+              label="الثلث الأول + في البيت عشان انا محجبة"
               value={<span dir="ltr">6</span>}
             />
             <SummaryRow
-              label="متأخرة + جماعة"
+              label="الثلث الأوسط + جماعة"
+              value={<span dir="ltr">7</span>}
+            />
+            <SummaryRow
+              label="الثلث الأوسط + في البيت عشان انا محجبة"
+              value={<span dir="ltr">5</span>}
+            />
+            <SummaryRow
+              label="الثلث الأخير + جماعة"
               value={<span dir="ltr">6</span>}
             />
             <SummaryRow
-              label="متأخرة + في البيت"
+              label="الثلث الأخير + في البيت عشان انا محجبة"
               value={<span dir="ltr">4</span>}
             />
+            <SummaryRow
+              label="بعد انتهاء الوقت + جماعة"
+              value={<span dir="ltr">4</span>}
+            />
+            <SummaryRow
+              label="بعد انتهاء الوقت + في البيت عشان انا محجبة"
+              value={<span dir="ltr">2</span>}
+            />
             <SummaryRow label="لم تُصلَّ" value={<span dir="ltr">0</span>} />
+          </div>
+        </GlassCard>
+        <div className="mt-2">
+          <InfoCard
+            className=""
+            color="accent"
+            icon={calendarIcon}
+            title="سجّل وقت الصلاة الفعلي"
+            subtitle="تُحسب الأثلاث من بداية الوقت الرسمي ونهايته لذلك اليوم — الفجر ينتهي بالشروق، والعشاء تنتهي 12 منتصف الليل بتوقيت القاهرة."
+          />
+        </div>
+      </div>
+
+      <div>
+        <SectionHeader title="صلاة الجمعة" />
+        <GlassCard>
+          <div className="space-y-2">
+            <SummaryRow
+              label="مسجد + حضرت الخطبة"
+              value={<span dir="ltr">8</span>}
+              valueClass="text-banhafade-accent"
+            />
+            <SummaryRow
+              label="مسجد + صليت فقط"
+              value={<span dir="ltr">6</span>}
+            />
+            <SummaryRow
+              label="البيت (بالوقت: أول / أوسط / أخير)"
+              value={<span dir="ltr">6 / 5 / 4</span>}
+            />
+          </div>
+        </GlassCard>
+      </div>
+
+      <div>
+        <SectionHeader title="القرآن والدراسة والريلز" />
+        <GlassCard>
+          <div className="space-y-2">
+            <SummaryRow
+              label="القرآن: صفحة–صفحتان"
+              value={<span dir="ltr">4</span>}
+            />
+            <SummaryRow
+              label="القرآن: 3–4 صفحات"
+              value={<span dir="ltr">7</span>}
+            />
+            <SummaryRow
+              label="القرآن: 5+ صفحات"
+              value={
+                <Badge color="accent">
+                  <span dir="ltr">10</span>
+                </Badge>
+              }
+            />
+            <SummaryRow
+              label="الدراسة: 1–14 دقيقة"
+              value={<span dir="ltr">2</span>}
+            />
+            <SummaryRow
+              label="الدراسة: 15–39 دقيقة"
+              value={<span dir="ltr">5</span>}
+            />
+            <SummaryRow
+              label="الدراسة: 40–89 دقيقة"
+              value={<span dir="ltr">8</span>}
+            />
+            <SummaryRow
+              label="الدراسة: 90+ دقيقة"
+              value={
+                <Badge color="accent">
+                  <span dir="ltr">12</span>
+                </Badge>
+              }
+            />
+            <SummaryRow
+              label="الريلز: بدون مشاهدة"
+              value={
+                <Badge color="accent">
+                  <span dir="ltr">8</span>
+                </Badge>
+              }
+            />
+            <SummaryRow
+              label="الريلز: 1–14 دقيقة"
+              value={<span dir="ltr">6</span>}
+            />
+            <SummaryRow
+              label="الريلز: 15–44 دقيقة"
+              value={<span dir="ltr">3</span>}
+            />
+            <SummaryRow
+              label="الريلز: 45+ دقيقة"
+              value={<span dir="ltr">0</span>}
+            />
+          </div>
+        </GlassCard>
+        <div className="mt-2">
+          <InfoCard
+            className=""
+            color="accent"
+            icon={calendarIcon}
+            title="الدراسة بخطوتين"
+            subtitle="اختر «التزمت» أولاً ثم حدد المدة — «كسكست» تعني صفراً مباشرة."
+          />
+        </div>
+      </div>
+
+      <div>
+        <SectionHeader title="النوافل (خارج الـ100، بدون سقف)" />
+        <GlassCard>
+          <div className="space-y-2">
+            <SummaryRow
+              label="قيام الليل (لكل ركعتين، حتى 20)"
+              value={
+                <Badge color="accent">
+                  <span dir="ltr">+5</span>
+                </Badge>
+              }
+            />
+            <SummaryRow
+              label="أذكار الصباح"
+              value={
+                <Badge color="accent">
+                  <span dir="ltr">+4</span>
+                </Badge>
+              }
+            />
+            <SummaryRow
+              label="أذكار المساء"
+              value={
+                <Badge color="accent">
+                  <span dir="ltr">+4</span>
+                </Badge>
+              }
+            />
+            <SummaryRow
+              label="كل ركعة سنّة راتبة (12)"
+              value={
+                <Badge color="accent">
+                  <span dir="ltr">+2</span>
+                </Badge>
+              }
+            />
+            <SummaryRow
+              label="صلاة الضحى"
+              value={
+                <Badge color="accent">
+                  <span dir="ltr">+4</span>
+                </Badge>
+              }
+            />
           </div>
         </GlassCard>
       </div>
@@ -150,28 +320,46 @@ export function ScoringGuide() {
         <GlassCard>
           <div className="space-y-2">
             <SummaryRow
-              label="التدخين"
+              label="التدخين أو الشيشة"
               value={
                 <Badge color="accent">
-                  <span dir="ltr">+7</span>
+                  <span dir="ltr">+5</span>
                   <span>&nbsp;/ يوم</span>
                 </Badge>
               }
             />
             <SummaryRow
-              label="الفيب / الشيشة الإلكترونية"
+              label="الفيب"
               value={
                 <Badge color="accent">
-                  <span dir="ltr">+7</span>
+                  <span dir="ltr">+5</span>
                   <span>&nbsp;/ يوم</span>
                 </Badge>
               }
             />
             <SummaryRow
-              label="الإباحية والعادة السرية"
+              label="الإباحية / ضرب العشرة"
               value={
                 <Badge color="accent">
-                  <span dir="ltr">+8</span>
+                  <span dir="ltr">+5</span>
+                  <span>&nbsp;/ يوم</span>
+                </Badge>
+              }
+            />
+            <SummaryRow
+              label="غض البصر"
+              value={
+                <Badge color="accent">
+                  <span dir="ltr">+5</span>
+                  <span>&nbsp;/ يوم</span>
+                </Badge>
+              }
+            />
+            <SummaryRow
+              label="الأغاني"
+              value={
+                <Badge color="accent">
+                  <span dir="ltr">+4</span>
                   <span>&nbsp;/ يوم</span>
                 </Badge>
               }
@@ -186,7 +374,7 @@ export function ScoringGuide() {
               }
             />
             <SummaryRow
-              label="السب والشتم"
+              label="الشتايم"
               value={
                 <Badge color="accent">
                   <span dir="ltr">+4</span>
@@ -198,20 +386,36 @@ export function ScoringGuide() {
               label="الكذب"
               value={
                 <Badge color="accent">
-                  <span dir="ltr">+5</span>
+                  <span dir="ltr">+4</span>
+                  <span>&nbsp;/ يوم</span>
+                </Badge>
+              }
+            />
+            <SummaryRow
+              label="الأفلام أو المسلسلات"
+              value={
+                <Badge color="accent">
+                  <span dir="ltr">+3</span>
                   <span>&nbsp;/ يوم</span>
                 </Badge>
               }
             />
           </div>
         </GlassCard>
-        <div className="mt-2">
+        <div className="mt-2 space-y-2">
+          <InfoCard
+            className=""
+            color="accent"
+            icon={shieldIcon}
+            title="نصف النقاط للمخالفات الخفيفة"
+            subtitle="إذا اخترت مخالفة «خفيفة» فقط (مثل الألفاظ الخفيفة): تمنحك نصف نقاط العادة اليومية مقربة للأعلى (5→3، 4→2، 3→2)، وتُحسب كاليوم المعتاد في تقدم سلسلة الـ4 أيام."
+          />
           <InfoCard
             className=""
             color="amber"
             icon={shieldIcon}
             title="التثبيت بعد 4 أيام متتالية"
-            subtitle="نقاط كل عادة تتراكم يومياً طالما تجنبتها. أول 4 أيام متتالية تبقى مؤقتة، وبإتمام اليوم الرابع تُثبَّت نهائياً. أي انتكاسة قبل التثبيت تصفّر المؤقت، وبعده تُحذف نقاط الأيام غير المثبتة فقط."
+            subtitle="النقاط تبدأ مؤقتة وتُثبَّت نهائياً كل 4 أيام متتالية (سواء بالتجنب التام أو المخالفات الخفيفة). أما المخالفة التي «تكسكس» فتصفّر السلسلة المفتوحة غير المثبتة فقط. النقاط المثبتة سابقاً محمية تماماً، ولا توجد نقاط سالبة أبداً."
           />
         </div>
       </div>
@@ -222,7 +426,7 @@ export function ScoringGuide() {
           <div className="space-y-2">
             <SummaryRow
               label="مجموع الأيام المعروض"
-              value={<Badge color="accent">نقاط الأيام</Badge>}
+              value={<Badge color="accent">نقاط الأيام + النوافل</Badge>}
             />
             <SummaryRow
               label="نقاط الرياضة"
@@ -252,19 +456,34 @@ export function UsageGuide() {
     <div className="space-y-4">
       <GlassCard>
         <div className="space-y-2">
-          <SummaryRow label="التسجيل اليومي" value="قبل ٣ فجراً" />
+          <SummaryRow
+            label="التسجيل اليومي"
+            value="قبل منتصف الليل (12:00 ص)"
+          />
+          <SummaryRow label="الصلوات" value="سجّل وقت كل صلاة" />
           <SummaryRow label="التمرين" value="يوم الجمعة فقط" />
           <SummaryRow label="النوم" value="غير مطلوب أول يوم" />
-          <SummaryRow label="العادات السيئة" value="اخترها من صفحة العادات" />
+          <SummaryRow
+            label="العادات السيئة"
+            value="نصف نقاط للخفيفة + تثبيت كل 4 أيام"
+          />
+          <SummaryRow label="النوافل" value="اختيارية خارج الـ100" />
           <SummaryRow label="الترتيب" value="مجموع نقاط الجولة" />
         </div>
       </GlassCard>
       <InfoCard
         className=""
+        color="accent"
+        icon={shieldIcon}
+        title="العادات والمخالفات الخفيفة"
+        subtitle="في صفحة العادات: الالتزام يعطيك النقاط كاملة، والمخالفة الخفيفة تمنحك نصف النقاط وتحافظ على تقدم السلسلة نحو تثبيت الـ4 أيام."
+      />
+      <InfoCard
+        className=""
         color="amber"
         icon={calendarIcon}
         title="اليوم الفائت يُحسب صفراً"
-        subtitle="بعد الثالثة فجراً بتوقيت القاهرة يُغلق اليوم نهائياً ولا يمكن تعويضه — سجّل أولاً بأول."
+        subtitle="بعد منتصف الليل بتوقيت القاهرة يُغلق اليوم نهائياً ولا يمكن تعويضه — سجّل أولاً بأول."
       />
     </div>
   );

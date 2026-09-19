@@ -96,7 +96,7 @@ export function BottomNav({ items }: { items: NavItem[] }) {
               aria-current={active ? "page" : undefined}
               className={`flex flex-col items-center justify-center py-1.5 px-[0.65rem] relative z-10 liquid-transition whitespace-nowrap ${
                 active
-                  ? "text-banhafade-accent drop-shadow-[0_0_8px_rgba(1,101,225,0.4)]"
+                  ? "text-banhafade-accent drop-shadow-[0_0_8px_rgba(255,159,10,0.4)]"
                   : "text-gray-500 dark:text-gray-400"
               }`}
             >

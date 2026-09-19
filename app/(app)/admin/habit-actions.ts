@@ -138,3 +138,124 @@ export async function updateHabit(input: {
   revalidatePath("/bad-habits");
   return { ok: true };
 }
+
+// --- Violation catalog (per-habit word/act options for slip days) ---
+// No delete path (hits may reference rows); deactivation is the removal.
+// breaks_streak flips replay live via the violation trigger.
+
+export interface ViolationRow {
+  id: string;
+  phrase: string;
+  breaks_streak: boolean;
+  active: boolean;
+}
+
+const INVALID_PHRASE = "نص المخالفة مطلوب.";
+
+export async function getHabitViolations(
+  habitId: string,
+): Promise<{ ok: boolean; error?: string; violations?: ViolationRow[] }> {
+  if (!(await isCurrentUserAdmin())) {
+    return { ok: false, error: UNAUTHORIZED };
+  }
+  if (!isUuid(habitId)) {
+    return { ok: false, error: INVALID_ID };
+  }
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("bad_habit_violations")
+    .select("id, phrase, breaks_streak, active")
+    .eq("bad_habit_id", habitId)
+    .order("phrase");
+  if (error) {
+    return { ok: false, error: SAVE_FAILED };
+  }
+  return { ok: true, violations: (data as ViolationRow[] | null) ?? [] };
+}
+
+export async function createViolation(input: {
+  habitId: string;
+  phrase: string;
+  breaksStreak: boolean;
+}): Promise<HabitActionResult> {
+  if (!(await isCurrentUserAdmin())) {
+    return { ok: false, error: UNAUTHORIZED };
+  }
+  if (!isUuid(input.habitId)) {
+    return { ok: false, error: INVALID_ID };
+  }
+  const phrase = input.phrase.trim();
+  if (phrase.length === 0) {
+    return { ok: false, error: INVALID_PHRASE };
+  }
+  if (typeof input.breaksStreak !== "boolean") {
+    return { ok: false, error: SAVE_FAILED };
+  }
+  const supabase = await createClient();
+  const { error } = await supabase.from("bad_habit_violations").insert({
+    bad_habit_id: input.habitId,
+    phrase,
+    breaks_streak: input.breaksStreak,
+    active: true,
+  });
+  if (error) {
+    return { ok: false, error: SAVE_FAILED };
+  }
+  revalidatePath("/admin");
+  revalidatePath("/bad-habits");
+  return { ok: true };
+}
+
+export async function updateViolation(input: {
+  id: string;
+  phrase: string;
+  breaksStreak: boolean;
+  active: boolean;
+}): Promise<HabitActionResult> {
+  if (!(await isCurrentUserAdmin())) {
+    return { ok: false, error: UNAUTHORIZED };
+  }
+  if (!isUuid(input.id)) {
+    return { ok: false, error: INVALID_ID };
+  }
+  const phrase = input.phrase.trim();
+  if (phrase.length === 0) {
+    return { ok: false, error: INVALID_PHRASE };
+  }
+  if (typeof input.breaksStreak !== "boolean" || typeof input.active !== "boolean") {
+    return { ok: false, error: SAVE_FAILED };
+  }
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("bad_habit_violations")
+    .update({
+      phrase,
+      breaks_streak: input.breaksStreak,
+      active: input.active,
+    })
+    .eq("id", input.id);
+  if (error) {
+    return { ok: false, error: SAVE_FAILED };
+  }
+  revalidatePath("/admin");
+  revalidatePath("/bad-habits");
+  return { ok: true };
+}
+
+export async function deleteHabit(id: string): Promise<HabitActionResult> {
+  if (!(await isCurrentUserAdmin())) {
+    return { ok: false, error: UNAUTHORIZED };
+  }
+  if (!isUuid(id)) {
+    return { ok: false, error: INVALID_ID };
+  }
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("delete_bad_habit", { p_habit_id: id });
+  if (error) {
+    return { ok: false, error: "تعذر حذف العادة، حاول مرة أخرى." };
+  }
+  revalidatePath("/admin");
+  revalidatePath("/bad-habits");
+  revalidatePath("/leaderboard");
+  return { ok: true };
+}

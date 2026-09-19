@@ -8,16 +8,7 @@ import { StatBubble } from "@/components/ui/stat-bubble";
 import { SummaryRow } from "@/components/ui/summary-row";
 import { HabitCheckin, OptToggle } from "./habit-actions";
 
-function formatDay(iso: string): string {
-  const parsed = new Date(`${iso}T00:00:00Z`);
-  if (Number.isNaN(parsed.getTime())) return iso;
-  return parsed.toLocaleDateString("ar-EG", {
-    timeZone: "Africa/Cairo",
-    weekday: "long",
-    day: "numeric",
-    month: "long",
-  });
-}
+import { formatCairoDay } from "@/lib/dates";
 
 // Guard lives in the (app) layout; data + streak math resolve server-side.
 export default async function BadHabitsPage() {
@@ -126,11 +117,15 @@ export default async function BadHabitsPage() {
                         ) : (
                           <div className="mt-3 space-y-2">
                             <p className="text-xs font-bold text-gray-500 dark:text-gray-400">
-                              تسجيل يوم {formatDay(h.targetDate)}
-                              {!h.isTargetToday ? " (يوم أمس — متاح حتى الثالثة فجراً)" : ""}
+                              تسجيل يوم {formatCairoDay(h.targetDate)}
                               {h.todayAvoided === null ? "" : h.todayAvoided ? " — تم التسجيل" : " — مسجل تعثر"}
                             </p>
-                            <HabitCheckin habitId={h.habitId} current={h.todayAvoided} />
+                            <HabitCheckin habitId={h.habitId} current={h.todayAvoided} initialHits={h.todayHits} violations={h.violations} />
+                            {h.todayAvoided === false && h.todayHits.length > 0 ? (
+                              <p className="mt-2 text-[11px] text-gray-500 dark:text-gray-400">
+                                المسجل: {h.todayHits.map((id) => h.violations.find((v) => v.id === id)?.phrase ?? "—").join("، ")}
+                              </p>
+                            ) : null}
                           </div>
                         )}
 
@@ -139,7 +134,7 @@ export default async function BadHabitsPage() {
                             {h.recent.map((r) => (
                               <div key={r.date} className="flex items-center justify-between gap-3">
                                 <span className="text-[11px] text-gray-500 dark:text-gray-400">
-                                  {formatDay(r.date)}
+                                  {formatCairoDay(r.date)}
                                 </span>
                                 {r.avoided ? (
                                   <Badge color="success">تجنبت ✓</Badge>

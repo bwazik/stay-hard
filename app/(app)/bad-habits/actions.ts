@@ -1,9 +1,10 @@
 "use server";
 
-// Participant bad-habit writes: opt-in/out + raw daily avoided state.
-// Points are never sent or computed here — the page replays the ledger
-// server-side after every write. RLS re-enforces ownership, editability,
-// active round and active status on every row.
+// Participant bad-habit writes: opt-in/out + raw daily avoided state +
+// violation picks. Points are never sent or computed here — the page replays
+// the ledger server-side after every write (engine v3 replays on every
+// trigger). RLS re-enforces ownership, editability, active round and active
+// status on every row.
 
 import { revalidatePath } from "next/cache";
 
@@ -24,11 +25,7 @@ const DISABLED = "تم إيقاف هذا الحساب. تواصل مع المش�
 const NOT_SELECTED = "اشترك في هذه العادة أولاً.";
 const HABIT_OFF = "هذه العادة متوقفة حالياً.";
 const INVALID_VALUE = "قيمة غير صالحة في التسجيل.";
-
-function shiftDate(iso: string, days: number): string {
-  const ms = Date.parse(`${iso}T00:00:00Z`) + days * 86_400_000;
-  return new Date(ms).toISOString().slice(0, 10);
-}
+const INVALID_VIOLATIONS = "الكلمات المختارة غير صالحة.";
 
 function isUuid(value: string): boolean {
   return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);
@@ -78,12 +75,23 @@ export async function setHabitSelection(
 export async function saveHabitCheckin(
   habitId: string,
   avoided: boolean,
+  violationIds: string[] = [],
 ): Promise<HabitActionResult> {
   const participant = await getCurrentParticipant();
   if (!participant || participant.status !== "active") {
     return { ok: false, error: DISABLED };
   }
   if (!isUuid(habitId) || typeof avoided !== "boolean") {
+    return { ok: false, error: INVALID_VALUE };
+  }
+  if (
+    !Array.isArray(violationIds) ||
+    violationIds.some((v) => typeof v !== "string" || !isUuid(v)) ||
+    new Set(violationIds).size !== violationIds.length
+  ) {
+    return { ok: false, error: INVALID_VALUE };
+  }
+  if (avoided && violationIds.length > 0) {
     return { ok: false, error: INVALID_VALUE };
   }
 
@@ -113,6 +121,19 @@ export async function saveHabitCheckin(
     return { ok: false, error: HABIT_OFF };
   }
 
+  // Picks must be active catalog options of THIS habit — never trust ids blindly.
+  if (violationIds.length > 0) {
+    const { data: options } = await supabase
+      .from("bad_habit_violations")
+      .select("id")
+      .eq("bad_habit_id", habitId)
+      .eq("active", true)
+      .in("id", violationIds);
+    if (((options as { id: string }[] | null) ?? []).length !== violationIds.length) {
+      return { ok: false, error: INVALID_VIOLATIONS };
+    }
+  }
+
   const round = await getActiveRound();
   if (!round) return { ok: false, error: NO_ROUND };
   if (new Date(round.started_at).getTime() > Date.now()) {
@@ -121,39 +142,57 @@ export async function saveHabitCheckin(
 
   // Canonical per-habit target date (never trusts a client date).
   const today = await getCairoToday();
-  const yesterday = shiftDate(today, -1);
-  const { data: yesterdayEditable } = await supabase.rpc(
-    "checkin_date_is_editable",
-    { p_date: yesterday },
-  );
-  let targetDate = today;
-  if (yesterdayEditable === true) {
-    const { data: yesterdayRow } = await supabase
-      .from("bad_habit_checkins")
-      .select("id")
-      .eq("participant_id", participant.id)
-      .eq("bad_habit_id", habitId)
-      .eq("round_id", round.id)
-      .eq("date", yesterday)
-      .maybeSingle();
-    if (!yesterdayRow) targetDate = yesterday;
-  }
+  const targetDate = today;
 
-  const { error } = await supabase.from("bad_habit_checkins").upsert(
-    {
-      participant_id: participant.id,
-      bad_habit_id: habitId,
-      round_id: round.id,
-      date: targetDate,
-      avoided,
-    },
-    { onConflict: "participant_id,bad_habit_id,round_id,date" },
-  );
-  if (error) {
-    if (error.code === "42501") {
+  const { data: saved, error } = await supabase
+    .from("bad_habit_checkins")
+    .upsert(
+      {
+        participant_id: participant.id,
+        bad_habit_id: habitId,
+        round_id: round.id,
+        date: targetDate,
+        avoided,
+      },
+      { onConflict: "participant_id,bad_habit_id,round_id,date" },
+    )
+    .select("id")
+    .single();
+  if (error || !saved) {
+    if (error?.code === "42501") {
       return { ok: false, error: DEADLINE_PASSED };
     }
     return { ok: false, error: SAVE_FAILED };
+  }
+  const checkinId = (saved as { id: string }).id;
+
+  // Replace today's picks (scoped DELETE inside the edit window only —
+  // locked days fail RLS on both statements).
+  const { error: delError } = await supabase
+    .from("bad_habit_violation_hits")
+    .delete()
+    .eq("checkin_id", checkinId);
+  if (delError) {
+    if (delError.code === "42501") {
+      return { ok: false, error: DEADLINE_PASSED };
+    }
+    return { ok: false, error: SAVE_FAILED };
+  }
+  if (violationIds.length > 0) {
+    const { error: hitsError } = await supabase
+      .from("bad_habit_violation_hits")
+      .insert(
+        violationIds.map((violation_id) => ({
+          checkin_id: checkinId,
+          violation_id,
+        })),
+      );
+    if (hitsError) {
+      if (hitsError.code === "42501") {
+        return { ok: false, error: DEADLINE_PASSED };
+      }
+      return { ok: false, error: SAVE_FAILED };
+    }
   }
   revalidatePath("/bad-habits");
   revalidatePath("/home");

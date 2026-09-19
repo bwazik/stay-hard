@@ -11,6 +11,7 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { isCurrentUserAdmin } from "@/lib/auth/session";
 import { getAdminCheckin, type AdminCheckinRecord } from "@/lib/admin";
+import { ensurePrayerCache } from "@/lib/prayer-times";
 
 export interface AdminCheckinResult {
   ok: boolean;
@@ -19,13 +20,25 @@ export interface AdminCheckinResult {
 
 export interface AdminPrayerInput {
   name: string;
-  status: string;
+  prayedAt: string | null;
   location: string | null;
+  khutbah: boolean | null;
 }
 
 export interface AdminHabitInput {
   habitId: string;
   avoided: boolean;
+}
+
+export interface AdminBonusInput {
+  qiyamRakat: number | null;
+  adhkar: string | null;
+  duha: boolean | null;
+  sunnahFajrBefore2: boolean | null;
+  sunnahDhuhrBefore4: boolean | null;
+  sunnahDhuhrAfter2: boolean | null;
+  sunnahMaghribAfter2: boolean | null;
+  sunnahIshaAfter2: boolean | null;
 }
 
 export interface SaveAdminCheckinInput {
@@ -35,9 +48,13 @@ export interface SaveAdminCheckinInput {
   diet: string | null;
   sleep: string | null;
   quran: string | null;
+  quranPages: number | null;
   study: string | null;
+  studyMinutes: number | null;
   reels: string | null;
+  reelsMinutes: number | null;
   prayers: AdminPrayerInput[];
+  bonus: AdminBonusInput | null;
   /** null = leave exercise untouched. */
   exercise: boolean | null;
   habits: AdminHabitInput[];
@@ -51,8 +68,18 @@ const NOT_FOUND = "المشارك أو الجولة غير موجودة.";
 const SAVE_FAILED = "تعذر الحفظ، حاول مرة أخرى.";
 
 const PRAYER_NAMES = ["fajr", "dhuhr", "asr", "maghrib", "isha"];
-const PRAYER_STATUSES = ["not_prayed", "late", "on_time"];
 const PRAYER_LOCATIONS = ["home", "congregation"];
+
+function validTime(value: string | null): boolean {
+  if (value === null) return true;
+  const m = /^(\d{2}):(\d{2})$/.exec(value);
+  if (!m) return false;
+  return Number(m[1]) <= 23 && Number(m[2]) <= 59;
+}
+
+function validInt(value: number | null, min: number, max: number): boolean {
+  return value === null || (Number.isInteger(value) && value >= min && value <= max);
+}
 
 function isUuid(value: string): boolean {
   return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);
@@ -89,20 +116,61 @@ export async function saveAdminCheckin(
   ) {
     return { ok: false, error: INVALID_VALUE };
   }
+  if (
+    !validInt(input.quranPages, 0, 604) ||
+    !validInt(input.studyMinutes, 0, 1440) ||
+    !validInt(input.reelsMinutes, 0, 1440)
+  ) {
+    return { ok: false, error: INVALID_VALUE };
+  }
+  if (input.quranPages !== null && input.quran !== "completed") {
+    return { ok: false, error: INVALID_VALUE };
+  }
+  if (input.studyMinutes !== null && input.study !== "done") {
+    return { ok: false, error: INVALID_VALUE };
+  }
+  const isFriday = new Date(`${input.date}T00:00:00Z`).getUTCDay() === 5;
   const seen = new Set<string>();
   for (const p of input.prayers) {
-    if (
-      !PRAYER_NAMES.includes(p.name) ||
-      !PRAYER_STATUSES.includes(p.status) ||
-      seen.has(p.name)
-    ) {
+    if (!PRAYER_NAMES.includes(p.name) || seen.has(p.name)) {
       return { ok: false, error: INVALID_VALUE };
     }
     seen.add(p.name);
-    if (p.status === "not_prayed") {
-      if (p.location !== null) return { ok: false, error: INVALID_VALUE };
-    } else if (!p.location || !PRAYER_LOCATIONS.includes(p.location)) {
-      return { ok: false, error: INVALID_PRAYER };
+    if (!validTime(p.prayedAt)) return { ok: false, error: INVALID_VALUE };
+    const fridayMosque =
+      isFriday && p.name === "dhuhr" && p.location === "congregation";
+    if (fridayMosque) {
+      if (p.prayedAt !== null) return { ok: false, error: INVALID_PRAYER };
+      if (typeof p.khutbah !== "boolean") return { ok: false, error: INVALID_PRAYER };
+    } else {
+      if (p.khutbah !== null && p.khutbah !== undefined) {
+        return { ok: false, error: INVALID_VALUE };
+      }
+      if (p.prayedAt === null) {
+        if (p.location !== null) return { ok: false, error: INVALID_VALUE };
+      } else if (!p.location || !PRAYER_LOCATIONS.includes(p.location)) {
+        return { ok: false, error: INVALID_PRAYER };
+      }
+    }
+  }
+  if (input.bonus !== null && input.bonus !== undefined) {
+    const b = input.bonus;
+    if (
+      !validInt(b.qiyamRakat, 0, 20) ||
+      (b.qiyamRakat !== null && b.qiyamRakat % 2 !== 0) ||
+      !oneOf(b.adhkar, ["morning", "evening", "both"])
+    ) {
+      return { ok: false, error: INVALID_VALUE };
+    }
+    for (const v of [
+      b.duha,
+      b.sunnahFajrBefore2,
+      b.sunnahDhuhrBefore4,
+      b.sunnahDhuhrAfter2,
+      b.sunnahMaghribAfter2,
+      b.sunnahIshaAfter2,
+    ]) {
+      if (v !== null && typeof v !== "boolean") return { ok: false, error: INVALID_VALUE };
     }
   }
   if (input.exercise !== null && typeof input.exercise !== "boolean") {
@@ -134,7 +202,8 @@ export async function saveAdminCheckin(
     return { ok: false, error: NOT_FOUND };
   }
 
-  // Daily row: upsert (creates the missing record when absent).
+  // Daily row: upsert (creates the missing record when absent). The editor
+  // sends full state initialized from the record, so all columns ride along.
   const { data: saved, error: saveError } = await supabase
     .from("daily_checkins")
     .upsert(
@@ -145,8 +214,19 @@ export async function saveAdminCheckin(
         diet: input.diet,
         sleep: input.sleep,
         quran: input.quran,
+        quran_pages: input.quranPages,
         study: input.study,
+        study_minutes: input.studyMinutes,
         reels: input.reels,
+        reels_minutes: input.reelsMinutes,
+        qiyam_rakat: input.bonus?.qiyamRakat ?? null,
+        adhkar: input.bonus?.adhkar ?? null,
+        duha: input.bonus?.duha ?? null,
+        sunnah_fajr_before_2: input.bonus?.sunnahFajrBefore2 ?? null,
+        sunnah_dhuhr_before_4: input.bonus?.sunnahDhuhrBefore4 ?? null,
+        sunnah_dhuhr_after_2: input.bonus?.sunnahDhuhrAfter2 ?? null,
+        sunnah_maghrib_after_2: input.bonus?.sunnahMaghribAfter2 ?? null,
+        sunnah_isha_after_2: input.bonus?.sunnahIshaAfter2 ?? null,
       },
       { onConflict: "participant_id,round_id,date" },
     )
@@ -157,6 +237,9 @@ export async function saveAdminCheckin(
   }
   const row = saved as { id: string };
 
+  // Backfill prayer cache so prayer snapshots and scores are properly calculated.
+  await ensurePrayerCache(input.date);
+
   for (const p of input.prayers) {
     const { error: prayerError } = await supabase
       .from("prayer_checkins")
@@ -164,8 +247,9 @@ export async function saveAdminCheckin(
         {
           checkin_id: row.id,
           prayer_name: p.name,
-          status: p.status,
+          prayed_at: p.prayedAt,
           location: p.location,
+          khutbah: p.khutbah ?? null,
         },
         { onConflict: "checkin_id,prayer_name" },
       );

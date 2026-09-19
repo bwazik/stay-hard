@@ -1,49 +1,78 @@
-// Scoring-config metadata: the exact activity keys the schema/spec define,
+// Scoring-config metadata: the exact activity keys the v2 engine reads,
 // with Arabic labels. Pure constants — safe to import anywhere (client or
 // server). No values live here; values come from scoring_config per round.
-// Bad-habit points are NOT here (they live in bad_habits, separate page).
+// Bad-habit points are NOT here (they live in bad_habits); violation
+// phrases are NOT here (bad_habit_violations). Band cutoffs live in the
+// engine migration; only point values are configurable here.
 
 export const EDITABLE_SCORING_KEYS = [
   "diet",
   "sleep",
-  "quran",
-  "study",
-  "reels",
   "exercise_week",
-  "prayer_on_time_congregation",
-  "prayer_on_time_home",
-  "prayer_late_congregation",
-  "prayer_late_home",
+  "prayer_early",
+  "prayer_middle",
+  "prayer_late",
+  "prayer_congregation_bonus",
+  "prayer_after_window",
+  "friday_max",
+  "khutbah_portion",
+  "quran_1_2",
+  "quran_3_4",
+  "quran_5_plus",
+  "study_1_14",
+  "study_15_39",
+  "study_40_89",
+  "study_90_plus",
+  "reels_0",
+  "reels_1_14",
+  "reels_15_44",
+  "qiyam_per_2",
+  "adhkar_morning",
+  "adhkar_evening",
+  "sunnah_each",
+  "duha",
 ] as const;
 
 export type EditableScoringKey = (typeof EDITABLE_SCORING_KEYS)[number];
 
-/** prayer_not_prayed is a real seed key but locked at 0: the spec's general
- *  principle (unsuccessful → 0) forbids scoring a missed prayer. Display-only. */
-export const LOCKED_SCORING_KEY = "prayer_not_prayed" as const;
-export const LOCKED_SCORING_VALUE = 0;
-
 export interface ScoringFieldDef {
   key: EditableScoringKey;
   label: string;
-  group: "base" | "prayer" | "exercise";
+  group: "base" | "prayer" | "bands" | "bonus" | "exercise";
 }
 
 export const SCORING_FIELD_DEFS: ScoringFieldDef[] = [
   { key: "diet", label: "النظام الغذائي", group: "base" },
   { key: "sleep", label: "النوم", group: "base" },
-  { key: "quran", label: "القرآن", group: "base" },
-  { key: "study", label: "الدراسة أو عمل مفيد", group: "base" },
-  { key: "reels", label: "تجنب الريلز", group: "base" },
-  { key: "prayer_on_time_congregation", label: "في وقتها + جماعة", group: "prayer" },
-  { key: "prayer_on_time_home", label: "في وقتها + في البيت", group: "prayer" },
-  { key: "prayer_late_congregation", label: "متأخرة + جماعة", group: "prayer" },
-  { key: "prayer_late_home", label: "متأخرة + في البيت", group: "prayer" },
+  { key: "prayer_early", label: "الثلث الأول", group: "prayer" },
+  { key: "prayer_middle", label: "الثلث الأوسط", group: "prayer" },
+  { key: "prayer_late", label: "الثلث الأخير", group: "prayer" },
+  { key: "prayer_congregation_bonus", label: "مكافأة الجماعة", group: "prayer" },
+  { key: "prayer_after_window", label: "بعد انتهاء الوقت", group: "prayer" },
+  { key: "friday_max", label: "الجمعة (مسجد + خطبة)", group: "prayer" },
+  { key: "khutbah_portion", label: "جزء الخطبة", group: "prayer" },
+  { key: "quran_1_2", label: "قرآن 1–2 صفحة", group: "bands" },
+  { key: "quran_3_4", label: "قرآن 3–4 صفحات", group: "bands" },
+  { key: "quran_5_plus", label: "قرآن 5+ صفحات", group: "bands" },
+  { key: "study_1_14", label: "دراسة 1–14 دقيقة", group: "bands" },
+  { key: "study_15_39", label: "دراسة 15–39 دقيقة", group: "bands" },
+  { key: "study_40_89", label: "دراسة 40–89 دقيقة", group: "bands" },
+  { key: "study_90_plus", label: "دراسة 90+ دقيقة", group: "bands" },
+  { key: "reels_0", label: "ريلز صفر", group: "bands" },
+  { key: "reels_1_14", label: "ريلز 1–14 دقيقة", group: "bands" },
+  { key: "reels_15_44", label: "ريلز 15–44 دقيقة", group: "bands" },
+  { key: "qiyam_per_2", label: "قيام (لكل ركعتين)", group: "bonus" },
+  { key: "adhkar_morning", label: "أذكار الصباح", group: "bonus" },
+  { key: "adhkar_evening", label: "أذكار المساء", group: "bonus" },
+  { key: "sunnah_each", label: "السنة (لكل ركعة)", group: "bonus" },
+  { key: "duha", label: "الضحى", group: "bonus" },
   { key: "exercise_week", label: "إتمام الأسبوع الرياضي", group: "exercise" },
 ];
 
 export const SCORING_GROUPS = [
   { id: "base", title: "القاعدة اليومية" },
-  { id: "prayer", title: "نقاط كل صلاة" },
+  { id: "prayer", title: "الصلاة والجمعة" },
+  { id: "bands", title: "الشرائح (قرآن/دراسة/ريلز)" },
+  { id: "bonus", title: "النوافل" },
   { id: "exercise", title: "التمرين" },
 ] as const;

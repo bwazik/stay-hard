@@ -8,6 +8,7 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 
 type IosButtonVariant = "primary" | "secondary" | "ghost" | "danger";
+type IosButtonSize = "sm" | "md" | "lg";
 
 const VARIANT_CLASSES: Record<IosButtonVariant, string> = {
   primary: "bg-banhafade-accent text-white shadow-md",
@@ -16,8 +17,16 @@ const VARIANT_CLASSES: Record<IosButtonVariant, string> = {
   danger: "bg-red-500 text-white shadow-md shadow-red-500/30",
 };
 
+const SIZE_CLASSES: Record<IosButtonSize, string> = {
+  sm: "py-2 px-3 rounded-xl text-xs",
+  md: "py-2.5 px-4 rounded-xl text-sm",
+  lg: "py-4 px-4 rounded-2xl text-sm",
+};
+
 interface IosButtonProps {
   variant?: IosButtonVariant;
+  size?: IosButtonSize;
+  className?: string;
   loading?: boolean;
   disabled?: boolean;
   type?: "submit" | "button";
@@ -29,6 +38,8 @@ interface IosButtonProps {
 
 export function IosButton({
   variant = "primary",
+  size = "lg",
+  className,
   loading = false,
   disabled = false,
   type = "submit",
@@ -36,13 +47,16 @@ export function IosButton({
   href,
   children,
 }: IosButtonProps) {
+  const widthClass = className?.includes("w-") ? "" : "w-full";
   const skin =
-    "liquid-button w-full py-4 px-4 rounded-2xl font-bold text-sm " +
+    `liquid-button ${widthClass} ${SIZE_CLASSES[size]} font-bold ` +
     "disabled:opacity-50 disabled:cursor-not-allowed " +
     "flex justify-center items-center gap-2 " +
-    VARIANT_CLASSES[variant];
+    VARIANT_CLASSES[variant] +
+    (className ? ` ${className}` : "");
+  const spinnerClass = size === "sm" ? "w-3.5 h-3.5" : "w-5 h-5";
   const inner = loading ? (
-    <span className="w-5 h-5 border-2 border-current border-t-transparent rounded-full animate-spin" />
+    <span className={`${spinnerClass} border-2 border-current border-t-transparent rounded-full animate-spin`} />
   ) : (
     children
   );

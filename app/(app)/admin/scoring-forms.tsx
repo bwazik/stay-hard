@@ -1,9 +1,9 @@
 "use client";
 
-// Admin scoring-config form — edits the 10 configurable values; every input
+// Admin scoring-config form — edits the 25 configurable v2 values; every input
 // is validated client-side AND server-side (non-negative finite numbers).
-// prayer_not_prayed renders locked at 0. Derived totals shown are computed
-// displays, never submitted fields.
+// Missed prayers / reels 45+ / unselected bonus read as 0 with no key.
+// Derived totals shown are computed displays, never submitted fields.
 
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
@@ -13,7 +13,6 @@ import { IosButton } from "@/components/ui/ios-button";
 import { IosInput } from "@/components/ui/ios-input";
 import { useToast } from "@/components/ui/toast";
 import {
-  LOCKED_SCORING_KEY,
   SCORING_FIELD_DEFS,
   SCORING_GROUPS,
 } from "@/lib/scoring-config";
@@ -101,9 +100,9 @@ export function ScoringManager({
   }
 
   const num = (key: string): number => parseValue(values[key] ?? "") ?? 0;
-  const prayerMax = 5 * num("prayer_on_time_congregation");
+  const prayerMax = 5 * (num("prayer_early") + num("prayer_congregation_bonus"));
   const baseTotal =
-    prayerMax + num("diet") + num("sleep") + num("quran") + num("study") + num("reels");
+    prayerMax + num("diet") + num("sleep") + num("quran_5_plus") + num("study_90_plus") + num("reels_0");
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
@@ -156,7 +155,7 @@ export function ScoringManager({
           </span>
         </p>
         <p className="mt-1 text-[11px] text-gray-500 dark:text-gray-400">
-          مفتاح <span dir="ltr">{LOCKED_SCORING_KEY}</span> محفوظ تلقائياً بصفر ولا يقبل التعديل
+          الفائت وريلز 45+ والخيارات المتروكة تُحسب صفراً تلقائياً
         </p>
       </GlassCard>
 

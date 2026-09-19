@@ -375,6 +375,14 @@ Props: `step`, `total`.
 - **Type:** Tajawal everywhere; headings `font-black tracking-tighter`; section kickers
   `text-[11px] uppercase tracking-[0.2em]`; meta `text-[10px] uppercase tracking-widest`.
 
+### 4.10 Prayer time input (scoring v2)
+Native time input (`type=time`, `dir=ltr`) inside the input skin (Section 4.1);
+Friday Jumuah branch swaps it for the khutbah toggle when location = mosque.
+
+### 4.11 Sunnah grid (scoring v2)
+Selectable unit grid (5 natural groups, weighted ×[2,4,2,2,2] rakats):
+same selected/unavailable states as Service card (Section 7.6), compact density.
+
 ---
 
 ## 9. React / Next.js port notes (what to change, what to drop)

@@ -1,0 +1,9 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "crons": [
+    {
+      "path": "/api/cron/prayer-times",
+      "schedule": "0 1 * * *"
+    }
+  ]
+}
