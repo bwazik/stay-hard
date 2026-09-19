@@ -4,7 +4,7 @@
 // from Supabase. The main purpose is satisfying the PWA installability
 // criteria on Android (Chrome requires a registered SW).
 
-const CACHE_NAME = "stay-hard-shell-v1";
+const CACHE_NAME = "stay-hard-shell-v2";
 
 // Static assets worth caching for offline shell
 const PRECACHE = [
