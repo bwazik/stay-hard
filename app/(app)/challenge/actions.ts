@@ -15,7 +15,7 @@ import { revalidatePath } from "next/cache";
 
 import { getCurrentParticipant } from "@/lib/auth/actions";
 import { createClient } from "@/lib/supabase/server";
-import { getActiveRound, getCairoToday } from "@/lib/dashboard";
+import { getActiveRound, getCairoToday, getCheckinDate } from "@/lib/dashboard";
 import { isFridayDate, type AdhkarValue, type PrayerLocation, type PrayerName } from "@/lib/checkin";
 import { ensurePrayerCache } from "@/lib/prayer-times";
 
@@ -160,7 +160,9 @@ export async function saveCheckin(
   }
 
   const supabase = await createClient();
-  const today = await getCairoToday();
+  // Use getCheckinDate() — during 00:00-01:59 Cairo grace window this returns
+  // yesterday so writes land on the same date the form was displaying.
+  const today = await getCheckinDate();
   const targetDate = today;
   const isFriday = isFridayDate(targetDate);
 

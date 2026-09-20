@@ -10,7 +10,7 @@ import { revalidatePath } from "next/cache";
 
 import { getCurrentParticipant } from "@/lib/auth/actions";
 import { createClient } from "@/lib/supabase/server";
-import { getActiveRound, getCairoToday } from "@/lib/dashboard";
+import { getActiveRound, getCheckinDate } from "@/lib/dashboard";
 
 export interface HabitActionResult {
   ok: boolean;
@@ -140,8 +140,8 @@ export async function saveHabitCheckin(
     return { ok: false, error: ROUND_NOT_STARTED };
   }
 
-  // Canonical per-habit target date (never trusts a client date).
-  const today = await getCairoToday();
+  // Grace window: returns yesterday during 00:00-01:59 Cairo, today otherwise.
+  const today = await getCheckinDate();
   const targetDate = today;
 
   const { data: saved, error } = await supabase
