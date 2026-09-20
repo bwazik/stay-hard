@@ -24,3 +24,22 @@ as $$
       and (p_now at time zone 'Africa/Cairo')::time < time '02:00:00'
     );
 $$;
+
+-- current_checkin_date(): the date users should be filling in right now.
+-- During 00:00–01:59 Cairo it returns yesterday (still inside the grace window).
+-- At 02:00+ it returns today.
+-- The frontend calls this instead of current_cairo_date() for check-in forms.
+create or replace function public.current_checkin_date()
+returns date
+language sql stable security definer set search_path = public
+as $$
+  select
+    case
+      when (now() at time zone 'Africa/Cairo')::time < time '02:00:00'
+      then (now() at time zone 'Africa/Cairo')::date - 1
+      else (now() at time zone 'Africa/Cairo')::date
+    end;
+$$;
+
+grant execute on function public.current_checkin_date() to authenticated;
+

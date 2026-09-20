@@ -24,6 +24,22 @@ export async function getCairoToday(): Promise<string> {
   return data; // YYYY-MM-DD
 }
 
+/**
+ * The date that check-in forms should target right now.
+ * During the 2 AM grace window (00:00–01:59 Cairo) this returns yesterday,
+ * so users finish the previous day's entry. At 02:00+ it matches getCairoToday().
+ */
+export async function getCheckinDate(): Promise<string> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("current_checkin_date");
+  if (error || typeof data !== "string") {
+    // Fallback: just use today
+    return getCairoToday();
+  }
+  return data; // YYYY-MM-DD
+}
+
+
 /** The currently active round, if any (most recently started wins). */
 export async function getActiveRound(): Promise<ActiveRound | null> {
   const supabase = await createClient();

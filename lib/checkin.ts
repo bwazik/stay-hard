@@ -5,7 +5,7 @@ import "server-only";
 // written, by the participant flow).
 
 import { createClient } from "@/lib/supabase/server";
-import { getActiveRound, getCairoToday, getTaskDescriptions } from "@/lib/dashboard";
+import { getActiveRound, getCairoToday, getCheckinDate, getTaskDescriptions } from "@/lib/dashboard";
 
 export type PrayerName = "fajr" | "dhuhr" | "asr" | "maghrib" | "isha";
 export type PrayerLocation = "home" | "congregation";
@@ -195,11 +195,11 @@ export async function getCheckinPageState(
 
   const supabase = await createClient();
   const [today, descriptions] = await Promise.all([
-    getCairoToday(),
+    getCheckinDate(),
     getTaskDescriptions(),
   ]);
   const roundStarted = new Date(round.started_at).getTime() <= Date.now();
-  // With 12:00 Midnight deadline, targetDate is always today (yesterday locks at midnight).
+  // targetDate: yesterday during 00:00–01:59 Cairo grace window, today otherwise.
   const targetDate = today;
 
   const { data: targetRow } = await supabase
