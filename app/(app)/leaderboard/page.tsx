@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { getCurrentParticipant } from "@/lib/auth/actions";
 import { cairoDayOf, getActiveRound, getLeaderboard, isRoundStarted } from "@/lib/dashboard";
-import { Avatar } from "@/components/ui/avatar";
+import { AvatarZoom } from "@/components/ui/avatar-zoom";
 import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui/empty-state";
 import { GlassCard } from "@/components/ui/glass-card";
@@ -122,7 +122,7 @@ export default async function LeaderboardPage() {
                       : "border border-black/5 dark:border-white/10 bg-white/70 dark:bg-[#1c1c1e]/70")
                   }
                 >
-                  <Avatar name={entry.name} size="sm" src={entry.avatar} />
+                  <AvatarZoom name={entry.name} size="sm" src={entry.avatar} />
                   <span className="flex-1 min-w-0 truncate text-sm font-black text-gray-900 dark:text-white">
                     {entry.name}
                   </span>
