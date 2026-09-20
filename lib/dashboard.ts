@@ -296,7 +296,7 @@ export async function getHomeDashboard(
 ): Promise<HomeDashboard> {
   const round = await getActiveRound();
   const supabase = await createClient();
-  const today = await getCairoToday();
+  const today = await getCheckinDate();
 
   const base: HomeDashboard = {
     round,

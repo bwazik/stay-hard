@@ -6,7 +6,7 @@ import "server-only";
 // never supplies a date. Scoring (+20/0) stays server/database-side.
 
 import { createClient } from "@/lib/supabase/server";
-import { getActiveRound, getCairoToday, getTaskDescriptions } from "@/lib/dashboard";
+import { getActiveRound, getCheckinDate, getTaskDescriptions } from "@/lib/dashboard";
 
 export interface ExerciseWeekRow {
   weekStart: string;
@@ -43,7 +43,7 @@ export async function getExerciseState(
 
   const supabase = await createClient();
   const [today, descriptions] = await Promise.all([
-    getCairoToday(),
+    getCheckinDate(),
     getTaskDescriptions(),
   ]);
   const { data: weekStart, error: weekError } = await supabase.rpc(

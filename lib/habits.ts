@@ -7,7 +7,7 @@ import "server-only";
 // after any scoring fix). Mirrors engine v3 semantics (migration 39).
 
 import { createClient } from "@/lib/supabase/server";
-import { getActiveRound, getCairoToday } from "@/lib/dashboard";
+import { getActiveRound, getCheckinDate } from "@/lib/dashboard";
 
 /** Arabic display labels keyed by the internal (English) habit name.
  *  Spec 02 explicitly allows a frontend string table; unknown names fall
@@ -152,7 +152,7 @@ export async function getHabitsPageState(
   if (!round) return empty;
 
   const supabase = await createClient();
-  const today = await getCairoToday();
+  const today = await getCheckinDate();
   const roundStarted =
     new Date(round.started_at).getTime() <= Date.now();
 
