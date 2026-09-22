@@ -257,7 +257,7 @@ export function CheckinForm({
     return base;
   });
   const bonus0: BonusValues = initial?.bonus ?? {
-    qiyamRakat: null,
+    qiyamAyat: null,
     adhkar: null,
     duha: null,
     sunnahFajrBefore2: null,
@@ -266,7 +266,7 @@ export function CheckinForm({
     sunnahMaghribAfter2: null,
     sunnahIshaAfter2: null,
   };
-  const [qiyam, setQiyam] = useState<number | null>(bonus0.qiyamRakat);
+  const [qiyam, setQiyam] = useState<number | null>(bonus0.qiyamAyat);
   const [adhkar, setAdhkar] = useState<AdhkarValue | null>(bonus0.adhkar);
   const [duha, setDuha] = useState<boolean | null>(bonus0.duha);
   const [sunnah, setSunnah] = useState<Record<string, boolean | null>>({
@@ -313,7 +313,7 @@ export function CheckinForm({
               : null,
         })),
         bonus: {
-          qiyamRakat: qiyam,
+          qiyamAyat: qiyam,
           adhkar,
           duha,
           sunnahFajrBefore2: sunnah.fajr,
@@ -666,20 +666,18 @@ export function CheckinForm({
         <GlassCard className="space-y-4">
           <div>
             <FieldLabel hint={descriptions.bonus_qiyam}>
-              قيام الليل (ركعات)
+              قيام الليل (عدد الآيات)
             </FieldLabel>
-            <ChipGroup className={CARD_CHIP_RAIL}>
-              {[2, 4, 6, 8, 10, 12, 14, 16, 18, 20].map((r) => (
-                <Chip
-                  key={r}
-                  active={qiyam === r}
-                  onClick={() => setQiyam(qiyam === r ? null : r)}
-                  disabled={isPending}
-                >
-                  <span dir="ltr">{r}</span>
-                </Chip>
-              ))}
-            </ChipGroup>
+            <QuantityRow
+              label=""
+              value={qiyam}
+              onChange={setQiyam}
+              presets={[10, 20, 30, 50, 100]}
+              unit="آية"
+              min={0}
+              max={200}
+              disabled={isPending}
+            />
           </div>
           <div>
             <FieldLabel hint={descriptions.bonus_adhkar}>الأذكار</FieldLabel>

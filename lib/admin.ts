@@ -193,7 +193,7 @@ export interface AdminCheckinRecord {
   reels: string | null;
   reelsMinutes: number | null;
   bonus: {
-    qiyamRakat: number | null;
+    qiyamAyat: number | null;
     adhkar: string | null;
     duha: boolean | null;
     sunnahFajrBefore2: boolean | null;
@@ -223,7 +223,7 @@ export async function getAdminCheckin(
   const { data: daily, error: dailyError } = await supabase
     .from("daily_checkins")
     .select(
-      "id, diet, sleep, quran, quran_pages, study, study_minutes, reels, reels_minutes, qiyam_rakat, adhkar, duha, sunnah_fajr_before_2, sunnah_dhuhr_before_4, sunnah_dhuhr_after_2, sunnah_maghrib_after_2, sunnah_isha_after_2",
+      "id, diet, sleep, quran, quran_pages, study, study_minutes, reels, reels_minutes, qiyam_ayat, adhkar, duha, sunnah_fajr_before_2, sunnah_dhuhr_before_4, sunnah_dhuhr_after_2, sunnah_maghrib_after_2, sunnah_isha_after_2",
     )
     .eq("participant_id", participantId)
     .eq("round_id", roundId)
@@ -243,7 +243,7 @@ export async function getAdminCheckin(
         study_minutes: number | string | null;
         reels: string | null;
         reels_minutes: number | string | null;
-        qiyam_rakat: number | string | null;
+        qiyam_ayat: number | string | null;
         adhkar: string | null;
         duha: boolean | null;
         sunnah_fajr_before_2: boolean | null;
@@ -335,7 +335,7 @@ export async function getAdminCheckin(
     reels: row?.reels ?? null,
     reelsMinutes: row?.reels_minutes === null || row?.reels_minutes === undefined ? null : Number(row.reels_minutes),
     bonus: {
-      qiyamRakat: row?.qiyam_rakat === null || row?.qiyam_rakat === undefined ? null : Number(row.qiyam_rakat),
+      qiyamAyat: row?.qiyam_ayat === null || row?.qiyam_ayat === undefined ? null : Number(row.qiyam_ayat),
       adhkar: row?.adhkar ?? null,
       duha: row?.duha ?? null,
       sunnahFajrBefore2: row?.sunnah_fajr_before_2 ?? null,

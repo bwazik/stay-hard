@@ -47,14 +47,14 @@ Congregation is a flat +2 bonus on every prayed state, including after-window �
 
 | Activity | Points | Max/day |
 |---|---|---|
-| Qiyam al-Layl, per 2 rakats (even 0–20) | +5 (`qiyam_per_2`) | 50 |
+| Qiyam al-Layl, by verses (1–10→3, +3 per 10 verses, 91+→30) | tiers: 1-10→3 ... 91+→30 | 30 |
 | Morning Adhkar | +4 | 4 |
 | Evening Adhkar | +4 | 4 (both = 8) |
 | Each Rawatib rakat-unit: Fajr-before ×2, Dhuhr-before ×4, Dhuhr-after ×2, Maghrib-after ×2, Isha-after ×2 | +2 (`sunnah_each`) | 24 |
 | Duha (binary) | +4 | 4 |
-| **Ceiling** | | **86** |
+| **Ceiling** | | **66** |
 
-Bonus has no provisional concept: it adds straight to confirmed. Per-item natural caps only (a sunnah happens once, qiyam max 20 selectable).
+Bonus has no provisional concept: it adds straight to confirmed. Per-item natural caps only (a sunnah happens once, qiyam capped at 30 pts for 91+ ayat).
 
 ## Bad habits (outside the 100, uncapped)
 

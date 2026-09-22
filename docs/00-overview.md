@@ -15,7 +15,7 @@ The application is Arabic-only — one language throughout, right-to-left, with 
 - Study / useful activity (gated time tiers: commit first, then duration)
 - Personal bad habits (Admin-defined list, participant opts in per-habit, streak-scored; per-habit violation catalog — participant picks the actual word/act on a slip day)
 - Reels avoidance (minutes-per-day tiers, no streak mechanic)
-- Religious bonus, outside the 100 (Duha, Qiyam al-Layl by rakat count, morning/evening Adhkar, 12 Rawatib Sunnahs — per-item caps, no global cap)
+- Religious bonus, outside the 100 (Duha, Qiyam al-Layl by verses (ayat) count, morning/evening Adhkar, 12 Rawatib Sunnahs — per-item caps, no global cap)
 
 ## Roles
 - **Participant:** logs in, submits/edits *today's* check-in only, views own history and the leaderboard.

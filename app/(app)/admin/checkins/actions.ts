@@ -31,7 +31,7 @@ export interface AdminHabitInput {
 }
 
 export interface AdminBonusInput {
-  qiyamRakat: number | null;
+  qiyamAyat: number | null;
   adhkar: string | null;
   duha: boolean | null;
   sunnahFajrBefore2: boolean | null;
@@ -156,8 +156,7 @@ export async function saveAdminCheckin(
   if (input.bonus !== null && input.bonus !== undefined) {
     const b = input.bonus;
     if (
-      !validInt(b.qiyamRakat, 0, 20) ||
-      (b.qiyamRakat !== null && b.qiyamRakat % 2 !== 0) ||
+      !validInt(b.qiyamAyat, 0, 200) ||
       !oneOf(b.adhkar, ["morning", "evening", "both"])
     ) {
       return { ok: false, error: INVALID_VALUE };
@@ -219,7 +218,7 @@ export async function saveAdminCheckin(
         study_minutes: input.studyMinutes,
         reels: input.reels,
         reels_minutes: input.reelsMinutes,
-        qiyam_rakat: input.bonus?.qiyamRakat ?? null,
+        qiyam_ayat: input.bonus?.qiyamAyat ?? null,
         adhkar: input.bonus?.adhkar ?? null,
         duha: input.bonus?.duha ?? null,
         sunnah_fajr_before_2: input.bonus?.sunnahFajrBefore2 ?? null,

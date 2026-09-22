@@ -42,7 +42,7 @@ daily_checkins (
   study_minutes   int,                     -- null unless study = 'done'
   reels           text,                    -- 'yes' | 'no' (kept for compat)
   reels_minutes   int,                     -- actual minutes watched
-  qiyam_rakat     int,                     -- even 0–20, null = skipped
+  qiyam_ayat      int,                     -- 0–200 verses, null = skipped
   adhkar          text,                    -- 'morning' | 'evening' | 'both', null = none
   duha            boolean,                 -- null = skipped
   sunnah_fajr_before_2    boolean,         -- 12 Rawatib columns, null = skipped

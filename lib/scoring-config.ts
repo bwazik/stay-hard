@@ -26,7 +26,8 @@ export const EDITABLE_SCORING_KEYS = [
   "reels_0",
   "reels_1_14",
   "reels_15_44",
-  "qiyam_per_2",
+  // qiyam_per_2 removed — formula is now hardcoded in the engine
+  // (see migration 20260922165000_qiyam_ayat.sql)
   "adhkar_morning",
   "adhkar_evening",
   "sunnah_each",
@@ -61,7 +62,7 @@ export const SCORING_FIELD_DEFS: ScoringFieldDef[] = [
   { key: "reels_0", label: "ريلز صفر", group: "bands" },
   { key: "reels_1_14", label: "ريلز 1–14 دقيقة", group: "bands" },
   { key: "reels_15_44", label: "ريلز 15–44 دقيقة", group: "bands" },
-  { key: "qiyam_per_2", label: "قيام (لكل ركعتين)", group: "bonus" },
+  // qiyam_per_2 removed — scoring is hardcoded tiers (every 10 ayat = 3 pts, max 30)
   { key: "adhkar_morning", label: "أذكار الصباح", group: "bonus" },
   { key: "adhkar_evening", label: "أذكار المساء", group: "bonus" },
   { key: "sunnah_each", label: "السنة (لكل ركعة)", group: "bonus" },

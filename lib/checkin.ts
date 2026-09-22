@@ -22,7 +22,7 @@ export interface PrayerValue {
 export type AdhkarValue = "morning" | "evening" | "both";
 
 export interface BonusValues {
-  qiyamRakat: number | null;
+  qiyamAyat: number | null;
   adhkar: AdhkarValue | null;
   duha: boolean | null;
   sunnahFajrBefore2: boolean | null;
@@ -118,7 +118,7 @@ interface CheckinRow {
   study_minutes: number | string | null;
   reels: string | null;
   reels_minutes: number | string | null;
-  qiyam_rakat: number | string | null;
+  qiyam_ayat: number | string | null;
   adhkar: string | null;
   duha: boolean | null;
   sunnah_fajr_before_2: boolean | null;
@@ -136,11 +136,11 @@ interface PrayerRow {
 }
 
 const BONUS_COLUMNS =
-  "qiyam_rakat, adhkar, duha, sunnah_fajr_before_2, sunnah_dhuhr_before_4, sunnah_dhuhr_after_2, sunnah_maghrib_after_2, sunnah_isha_after_2";
+  "qiyam_ayat, adhkar, duha, sunnah_fajr_before_2, sunnah_dhuhr_before_4, sunnah_dhuhr_after_2, sunnah_maghrib_after_2, sunnah_isha_after_2";
 
 function toBonus(row: CheckinRow): BonusValues {
   return {
-    qiyamRakat: row.qiyam_rakat === null ? null : Number(row.qiyam_rakat),
+    qiyamAyat: row.qiyam_ayat === null ? null : Number(row.qiyam_ayat),
     adhkar: (row.adhkar as AdhkarValue | null) ?? null,
     duha: row.duha,
     sunnahFajrBefore2: row.sunnah_fajr_before_2,

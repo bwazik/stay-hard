@@ -210,10 +210,10 @@ function HistoryCard({
           label="قيام الليل"
           value={
             <span className="flex items-center gap-1.5">
-              {b.qiyamRakat === null ? (
+              {b.qiyamAyat === null ? (
                 "—"
               ) : (
-                <span dir="ltr">{b.qiyamRakat} ركعات</span>
+                <span dir="ltr">{b.qiyamAyat} آية</span>
               )}
               {formatScoreBadge(bd?.bonus_qiyam)}
             </span>

@@ -101,7 +101,7 @@ export function CheckinEditor({
     return base;
   });
   const [qiyam, setQiyam] = useState<string>(
-    record.bonus.qiyamRakat === null ? "" : String(record.bonus.qiyamRakat),
+    record.bonus.qiyamAyat === null ? "" : String(record.bonus.qiyamAyat),
   );
   const [adhkar, setAdhkar] = useState<string | null>(record.bonus.adhkar);
   const [duha, setDuha] = useState<boolean | null>(record.bonus.duha);
@@ -150,7 +150,7 @@ export function CheckinEditor({
       (quranPages.trim() !== "" && qp === null) ||
       (studyMinutes.trim() !== "" && sm === null) ||
       (reelsMinutes.trim() !== "" && rm === null) ||
-      (qiyam.trim() !== "" && (qy === null || qy > 20 || qy % 2 !== 0))
+      (qiyam.trim() !== "" && (qy === null || qy > 200))
     ) {
       toast({ type: "error", message: "قيمة رقمية غير صالحة." });
       return;
@@ -181,7 +181,7 @@ export function CheckinEditor({
           ];
         }),
         bonus: {
-          qiyamRakat: qy,
+          qiyamAyat: qy,
           adhkar,
           duha,
           sunnahFajrBefore2: sunnah.fajr,
@@ -500,13 +500,12 @@ export function CheckinEditor({
           النوافل
         </h3>
         <div>
-          <p className={LABEL_CLASS}>قيام الليل (ركعات زوجية حتى 20)</p>
+          <p className={LABEL_CLASS}>قيام الليل (عدد الآيات حتى 200)</p>
           <input
             type="number"
             dir="ltr"
             min={0}
-            max={20}
-            step={2}
+            max={200}
             value={qiyam}
             onChange={(e) => setQiyam(e.target.value)}
             disabled={isPending}

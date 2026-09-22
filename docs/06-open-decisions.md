@@ -30,7 +30,7 @@ All decisions from initial planning are resolved. This file now exists to log an
 - [x] **Diet/Sleep** → binary fixed (10 each); diet violation-catalog idea explicitly dropped.
 - [x] **Reels** → minutes input, 4 bands (8/6/3/0), inside the 100.
 - [x] **100 composition** → 40/10/10/10/12/8 = 100, single balancing unit.
-- [x] **Bonus** → outside 100, per-item caps only: qiyam +5/2 (max 20), adhkar 4+4, sunnah +2 × 12 rakat-units, duha +4; ceiling 86 kept as specified.
+- [x] **Bonus** → outside 100, per-item caps only: qiyam by ayat (1–10→3, +3 per 10 ayat, cap 30), adhkar 4+4, sunnah +2 × 12 rakat-units, duha +4; ceiling 66.
 - [x] **Bad-habit values** → 3/4/5 mapping locked as tabled; uncapped; streak mechanics unchanged.
 - [x] **Exercise** → unchanged (+20, Friday-only, Sat–Fri).
 - [x] **Old rounds** → disposable; destructive migrations allowed.

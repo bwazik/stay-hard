@@ -35,7 +35,7 @@ export interface PrayerInput {
 }
 
 export interface BonusInput {
-  qiyamRakat: number | null;
+  qiyamAyat: number | null;
   adhkar: AdhkarValue | null;
   duha: boolean | null;
   sunnahFajrBefore2: boolean | null;
@@ -115,8 +115,7 @@ export async function saveCheckin(
     !validInt(input.quranPages, 0, 604) ||
     !validInt(input.studyMinutes, 0, 1440) ||
     !validInt(input.reelsMinutes, 0, 1440) ||
-    !validInt(input.bonus.qiyamRakat, 0, 20) ||
-    (input.bonus.qiyamRakat !== null && input.bonus.qiyamRakat % 2 !== 0) ||
+    !validInt(input.bonus.qiyamAyat, 0, 200) ||
     !oneOf(input.bonus.adhkar, ["morning", "evening", "both"])
   ) {
     return { ok: false, error: INVALID_VALUE };
@@ -227,7 +226,7 @@ export async function saveCheckin(
         study_minutes: input.studyMinutes,
         reels: input.reels,
         reels_minutes: input.reelsMinutes,
-        qiyam_rakat: input.bonus.qiyamRakat,
+        qiyam_ayat: input.bonus.qiyamAyat,
         adhkar: input.bonus.adhkar,
         duha: input.bonus.duha,
         sunnah_fajr_before_2: input.bonus.sunnahFajrBefore2,
