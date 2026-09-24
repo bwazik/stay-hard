@@ -24,7 +24,7 @@ export function BroadcastManager() {
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
 
-  function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (title.trim().length === 0 || title.trim().length > 80) {
       toast({ type: "error", message: "اكتب عنواناً (حتى ٨٠ حرفاً)." });
@@ -34,14 +34,17 @@ export function BroadcastManager() {
       toast({ type: "error", message: "اكتب نص الرسالة (حتى ٥٠٠ حرف)." });
       return;
     }
+    // Confirm OUTSIDE the transition: the spinner must only cover the
+    // network call, never the dialog wait — otherwise a stalled dialog
+    // leaves the button loading forever with no request ever sent.
+    const ok = await confirm({
+      title: "إرسال للجميع؟",
+      message: "الرسالة ستصل كل المشاركين النشطين في الجولة الحالية.",
+      confirmText: "إرسال",
+      cancelText: "رجوع",
+    });
+    if (!ok) return;
     startTransition(async () => {
-      const ok = await confirm({
-        title: "إرسال للجميع؟",
-        message: "الرسالة ستصل كل المشاركين النشطين في الجولة الحالية.",
-        confirmText: "إرسال",
-        cancelText: "رجوع",
-      });
-      if (!ok) return;
       const result = await sendBroadcast({ title, body });
       if (result.ok) {
         setTitle("");
