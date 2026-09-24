@@ -8,6 +8,7 @@ import { GlassCard } from "@/components/ui/glass-card";
 import { SegmentedTabs } from "@/components/ui/segmented-tabs";
 import { StickyBackButton } from "@/components/ui/sticky-back-button";
 import { AdjustmentManager } from "./adjustment-forms";
+import { BroadcastManager } from "./broadcast-form";
 import { CheckinsReview } from "./checkins-review";
 import { HabitsManager } from "./habit-forms";
 import { ParticipantsManager } from "./participant-forms";
@@ -144,6 +145,11 @@ export default async function AdminPage() {
               id: "rounds",
               label: "الجولات",
               content: <RoundsManager initial={rounds} />,
+            },
+            {
+              id: "broadcast",
+              label: "البث",
+              content: <BroadcastManager />,
             },
           ]}
         />
