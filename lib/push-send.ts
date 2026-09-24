@@ -56,7 +56,10 @@ function serviceAccount(): {
 export async function deliverPush(items: PushItem[]): Promise<void> {
   if (items.length === 0) return;
   const sa = serviceAccount();
-  if (!sa) return;
+  if (!sa) {
+    console.error("[push] skipped: FCM_SERVICE_ACCOUNT_JSON missing or unparsable");
+    return;
+  }
   try {
     if (getApps().length === 0) {
       initializeApp({
@@ -87,6 +90,9 @@ export async function deliverPush(items: PushItem[]): Promise<void> {
         notification: { title: item.title, body: item.body },
         data: { url: item.actionUrl },
       });
+      console.log(
+        `[push] to ${item.participantId.slice(0, 8)}: ${res.successCount} ok, ${res.failureCount} failed`,
+      );
       const dead: string[] = [];
       res.responses.forEach((r, idx) => {
         const code = (r.error as { code?: string } | undefined)?.code;
@@ -103,7 +109,11 @@ export async function deliverPush(items: PushItem[]): Promise<void> {
         await db.from("fcm_tokens").delete().in("token", dead);
       }
     }
-  } catch {
+  } catch (e) {
     // Inbox rows already stored — never fail the caller over push.
+    console.error(
+      "[push] failed:",
+      e instanceof Error ? e.message.slice(0, 200) : "unknown",
+    );
   }
 }
