@@ -10,6 +10,11 @@ import { revalidatePath } from "next/cache";
 
 import { createClient } from "@/lib/supabase/server";
 import { getAuthSession } from "@/lib/auth/session";
+import {
+  emitCompetitionEvents,
+  getBoardSnapshot,
+  type BoardRow,
+} from "@/lib/competition";
 
 export interface AdjustmentActionResult {
   ok: boolean;
@@ -77,6 +82,16 @@ export async function createAdjustment(input: {
     return { ok: false, error: INVALID_ROUND };
   }
 
+  // Leaderboard snapshot BEFORE the insert — the competition engine diffs
+  // it against the after-state on success (adjustments move totals, so ranks
+  // can shift for everyone). Best-effort: null skips events.
+  let beforeBoard: BoardRow[] | null = null;
+  try {
+    beforeBoard = await getBoardSnapshot(input.roundId);
+  } catch {
+    beforeBoard = null;
+  }
+
   const { error } = await supabase.from("score_adjustments").insert({
     participant_id: input.participantId,
     round_id: input.roundId,
@@ -90,5 +105,17 @@ export async function createAdjustment(input: {
   revalidatePath("/admin");
   revalidatePath("/home");
   revalidatePath("/leaderboard");
+  if (beforeBoard) {
+    try {
+      const afterBoard = await getBoardSnapshot(input.roundId);
+      await emitCompetitionEvents({
+        roundId: input.roundId,
+        before: beforeBoard,
+        after: afterBoard,
+      });
+    } catch {
+      // Events never break saves (the engine also swallows internally).
+    }
+  }
   return { ok: true };
 }

@@ -15,6 +15,7 @@ import { ScoringGuide, UsageGuide } from "../help/content";
 import { DarkModeToggle } from "./appearance";
 import { LogoutButton } from "./logout-button";
 import { SheetRow } from "./sheets";
+import { PushToggle } from "@/components/push";
 
 const helpIcon = (
   <svg
@@ -150,6 +151,14 @@ export default async function SettingsPage() {
             </IosInputGroup>
           </section>
         ) : null}
+
+        {/* Notifications */}
+        <section className="px-1">
+          <SectionHeader title="الإشعارات" />
+          <div className="mt-4">
+            <PushToggle />
+          </div>
+        </section>
 
         {/* Appearance */}
         <section className="px-1">

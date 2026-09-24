@@ -1,4 +1,48 @@
 // Stay Hard — Service Worker
+// PWA shell (network-first, offline fallback) + Firebase Cloud Messaging
+// background handler. Firebase project is REUSED from the abandoned Gymz app
+// (gymz-489420) per owner direction — public web config only; no secrets here.
+
+// ---- Push (FCM, Gymz public/sw.js pattern, Stay Hard branding) ----
+importScripts(
+  "https://www.gstatic.com/firebasejs/10.8.1/firebase-app-compat.js",
+);
+importScripts(
+  "https://www.gstatic.com/firebasejs/10.8.1/firebase-messaging-compat.js",
+);
+
+try {
+  firebase.initializeApp({
+    apiKey: "AIzaSyCFhC22GzeDFhg8Y7P8FAZi9kQ6zY54GzM",
+    authDomain: "gymz-489420.firebaseapp.com",
+    projectId: "gymz-489420",
+    storageBucket: "gymz-489420.firebasestorage.app",
+    messagingSenderId: "1093509789268",
+    appId: "1:1093509789268:web:a48af1b3bd29eac45adfc1",
+  });
+  const pushMessaging = firebase.messaging();
+  pushMessaging.onBackgroundMessage((payload) => {
+    const title = payload.notification?.title || "Stay Hard";
+    const options = {
+      body: payload.notification?.body,
+      icon: "/icons/icon-192.png",
+      data: { url: (payload.data && payload.data.url) || "/notifications" },
+    };
+    self.registration.showNotification(title, options);
+  });
+} catch (e) {
+  // Push unavailable — offline-first shell below still works.
+}
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const url =
+    (event.notification.data && event.notification.data.url) ||
+    "/notifications";
+  event.waitUntil(clients.openWindow(url));
+});
+
+// ---- Offline shell (unchanged) ----
 // Minimal shell: network-first for all requests, with offline fallback for
 // navigation requests only. We don't cache app data since it's always fresh
 // from Supabase. The main purpose is satisfying the PWA installability

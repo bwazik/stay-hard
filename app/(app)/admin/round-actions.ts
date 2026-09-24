@@ -9,6 +9,7 @@ import { revalidatePath } from "next/cache";
 
 import { createClient } from "@/lib/supabase/server";
 import { isCurrentUserAdmin } from "@/lib/auth/session";
+import { broadcastNewRound } from "@/lib/competition";
 
 export interface ResetActionResult {
   ok: boolean;
@@ -34,5 +35,8 @@ export async function resetRound(): Promise<ResetActionResult> {
   for (const path of ["/", "/home", "/leaderboard", "/challenge", "/admin"]) {
     revalidatePath(path);
   }
+  // New-round broadcast to every active member (inbox + push, best-effort —
+  // never fails the reset).
+  await broadcastNewRound(data);
   return { ok: true, newRoundId: data };
 }

@@ -3,8 +3,9 @@
 // Bottom tab navigation — React port of the tabs pill in Fadebook
 // resources/views/components/bottom-nav.blade.php. Kept: floating position,
 // liquid-glass pill, gradient overlay, sliding active pill, icon + label tabs
-// with accent glow on active. Dropped (no such features here): notification
-// bell, search button, badges, swipe-to-switch, hide-on-sheet store.
+// with accent glow on active, plus the notification bell second pill w/
+// unread badge (full-page /notifications, no sheet — Fadebook parity).
+// Dropped (no such features here): search button, swipe-to-switch.
 // Active tab is matched from the router pathname (Section 9 mapping).
 
 import Link from "next/link";
@@ -19,17 +20,27 @@ export interface NavItem {
   icon: string;
 }
 
+export interface NavBell {
+  href: string;
+  /** Unread count; badge capped at 9+ like the source. Zero hides the badge. */
+  unread: number;
+}
+
+const BELL_ICON =
+  "M14.857 17.082a23.848 23.848 0 0 0 5.454-1.31A8.967 8.967 0 0 1 18 9.75V9A6 6 0 0 0 6 9v.75a8.967 8.967 0 0 1-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 0 1-5.714 0m5.714 0a3 3 0 1 1-5.714 0";
+
 function isActiveTab(pathname: string, href: string): boolean {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
-export function BottomNav({ items }: { items: NavItem[] }) {
+export function BottomNav({ items, bell }: { items: NavItem[]; bell?: NavBell }) {
   const pathname = usePathname();
   const { hidden } = useNavVisibility();
   const navRef = useRef<HTMLElement | null>(null);
   const linkRefs = useRef<Array<HTMLAnchorElement | null>>([]);
   const [pill, setPill] = useState({ width: 0, offset: 0 });
   const [instant, setInstant] = useState(true);
+  const bellActive = bell ? isActiveTab(pathname, bell.href) : false;
 
   useLayoutEffect(() => {
     function snap(animate: boolean) {
@@ -121,6 +132,38 @@ export function BottomNav({ items }: { items: NavItem[] }) {
           );
         })}
       </nav>
+      {bell ? (
+        <Link
+          href={bell.href}
+          aria-label="الإشعارات"
+          aria-current={bellActive ? "page" : undefined}
+          className={`relative flex items-center justify-center w-12 h-12 rounded-full liquid-glass liquid-button shrink-0 liquid-transition ${
+            bellActive
+              ? "text-banhafade-accent drop-shadow-[0_0_8px_rgba(255,159,10,0.4)]"
+              : "text-gray-500 dark:text-gray-400"
+          }`}
+        >
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            fill="none"
+            viewBox="0 0 24 24"
+            strokeWidth={bellActive ? 2 : 1.5}
+            stroke="currentColor"
+            className={`w-[22px] h-[22px] liquid-transition ${bellActive ? "scale-110" : "scale-100"}`}
+          >
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              d={BELL_ICON}
+            />
+          </svg>
+          {bell.unread > 0 ? (
+            <span className="absolute top-1 end-1 min-w-5 h-5 px-1 rounded-full bg-red-500 text-white text-[10px] font-black flex items-center justify-center">
+              {bell.unread > 9 ? "9+" : bell.unread}
+            </span>
+          ) : null}
+        </Link>
+      ) : null}
     </div>
   );
 }

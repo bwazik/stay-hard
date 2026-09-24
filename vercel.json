@@ -4,6 +4,10 @@
     {
       "path": "/api/cron/prayer-times",
       "schedule": "0 1 * * *"
+    },
+    {
+      "path": "/api/cron/reminders",
+      "schedule": "30 22 * * *"
     }
   ]
 }

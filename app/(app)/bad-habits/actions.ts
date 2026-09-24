@@ -11,6 +11,11 @@ import { revalidatePath } from "next/cache";
 import { getCurrentParticipant } from "@/lib/auth/actions";
 import { createClient } from "@/lib/supabase/server";
 import { getActiveRound, getCheckinDate } from "@/lib/dashboard";
+import {
+  emitCompetitionEvents,
+  getBoardSnapshot,
+  type BoardRow,
+} from "@/lib/competition";
 
 export interface HabitActionResult {
   ok: boolean;
@@ -139,6 +144,14 @@ export async function saveHabitCheckin(
   if (new Date(round.started_at).getTime() > Date.now()) {
     return { ok: false, error: ROUND_NOT_STARTED };
   }
+  // Leaderboard snapshot BEFORE the write — the competition engine diffs it
+  // against the after-state on success. Best-effort: null skips events.
+  let beforeBoard: BoardRow[] | null = null;
+  try {
+    beforeBoard = await getBoardSnapshot(round.id);
+  } catch {
+    beforeBoard = null;
+  }
 
   // Grace window: returns yesterday during 00:00-01:59 Cairo, today otherwise.
   const today = await getCheckinDate();
@@ -197,5 +210,17 @@ export async function saveHabitCheckin(
   revalidatePath("/bad-habits");
   revalidatePath("/home");
   revalidatePath("/leaderboard");
+  if (beforeBoard) {
+    try {
+      const afterBoard = await getBoardSnapshot(round.id);
+      await emitCompetitionEvents({
+        roundId: round.id,
+        before: beforeBoard,
+        after: afterBoard,
+      });
+    } catch {
+      // Events never break saves (the engine also swallows internally).
+    }
+  }
   return { ok: true };
 }

@@ -16,6 +16,11 @@ import { revalidatePath } from "next/cache";
 import { getCurrentParticipant } from "@/lib/auth/actions";
 import { createClient } from "@/lib/supabase/server";
 import { getActiveRound, getCairoToday, getCheckinDate } from "@/lib/dashboard";
+import {
+  emitCompetitionEvents,
+  getBoardSnapshot,
+  type BoardRow,
+} from "@/lib/competition";
 import { isFridayDate, type AdhkarValue, type PrayerLocation, type PrayerName } from "@/lib/checkin";
 import { ensurePrayerCache } from "@/lib/prayer-times";
 
@@ -157,6 +162,14 @@ export async function saveCheckin(
   if (new Date(round.started_at).getTime() > Date.now()) {
     return { ok: false, error: ROUND_NOT_STARTED };
   }
+  // Leaderboard snapshot BEFORE the write — the competition engine diffs it
+  // against the after-state on success. Best-effort: null skips events.
+  let beforeBoard: BoardRow[] | null = null;
+  try {
+    beforeBoard = await getBoardSnapshot(round.id);
+  } catch {
+    beforeBoard = null;
+  }
 
   const supabase = await createClient();
   // Use getCheckinDate() — during 00:00-01:59 Cairo grace window this returns
@@ -289,6 +302,18 @@ export async function saveCheckin(
   revalidatePath("/challenge");
   revalidatePath("/home");
   revalidatePath("/leaderboard");
+  if (beforeBoard) {
+    try {
+      const afterBoard = await getBoardSnapshot(round.id);
+      await emitCompetitionEvents({
+        roundId: round.id,
+        before: beforeBoard,
+        after: afterBoard,
+      });
+    } catch {
+      // Events never break saves (the engine also swallows internally).
+    }
+  }
   return { ok: true };
 }
 
@@ -317,6 +342,12 @@ export async function saveExercise(
   if (!round) return { ok: false, error: NO_ROUND };
   if (new Date(round.started_at).getTime() > Date.now()) {
     return { ok: false, error: ROUND_NOT_STARTED };
+  }
+  let beforeBoard: BoardRow[] | null = null;
+  try {
+    beforeBoard = await getBoardSnapshot(round.id);
+  } catch {
+    beforeBoard = null;
   }
 
   const supabase = await createClient();
@@ -352,5 +383,17 @@ export async function saveExercise(
   revalidatePath("/challenge");
   revalidatePath("/home");
   revalidatePath("/leaderboard");
+  if (beforeBoard) {
+    try {
+      const afterBoard = await getBoardSnapshot(round.id);
+      await emitCompetitionEvents({
+        roundId: round.id,
+        before: beforeBoard,
+        after: afterBoard,
+      });
+    } catch {
+      // Events never break saves (the engine also swallows internally).
+    }
+  }
   return { ok: true };
 }

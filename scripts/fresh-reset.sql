@@ -8,7 +8,7 @@
 --
 -- WHAT IT DOES *NOT* TOUCH:
 --   schemas, RLS policies, functions, triggers, views, indexes, extensions,
---   grants, migration history, or anything outside the 12 tables below.
+--   grants, migration history, or anything outside the 14 tables below.
 --   (TRUNCATE never fires row triggers, so no recalculation storms.)
 --
 -- HOW TO RUN:
@@ -40,7 +40,9 @@ TRUNCATE TABLE
   public.participants,
   public.rounds,
   public.prayer_times_cache,
-  public.bad_habits
+  public.bad_habits,
+  public.notifications,
+  public.fcm_tokens
 RESTART IDENTITY CASCADE;
 
 -- Step 2 — verify: every row below must read 0.
@@ -58,7 +60,9 @@ UNION ALL SELECT 'score_adjustments', count(*) FROM public.score_adjustments
 UNION ALL SELECT 'daily_scores', count(*) FROM public.daily_scores
 UNION ALL SELECT 'prayer_times_cache', count(*) FROM public.prayer_times_cache
 UNION ALL SELECT 'bad_habit_violations', count(*) FROM public.bad_habit_violations
-UNION ALL SELECT 'bad_habit_violation_hits', count(*) FROM public.bad_habit_violation_hits;
+UNION ALL SELECT 'bad_habit_violation_hits', count(*) FROM public.bad_habit_violation_hits
+UNION ALL SELECT 'notifications', count(*) FROM public.notifications
+UNION ALL SELECT 'fcm_tokens', count(*) FROM public.fcm_tokens;
 
 -- Step 3 — re-seed the static catalog (skip this block to leave it empty;
 -- the admin can re-add habits through the UI instead).

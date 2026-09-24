@@ -12,6 +12,11 @@ import { createClient } from "@/lib/supabase/server";
 import { isCurrentUserAdmin } from "@/lib/auth/session";
 import { getAdminCheckin, type AdminCheckinRecord } from "@/lib/admin";
 import { ensurePrayerCache } from "@/lib/prayer-times";
+import {
+  emitCompetitionEvents,
+  getBoardSnapshot,
+  type BoardRow,
+} from "@/lib/competition";
 
 export interface AdminCheckinResult {
   ok: boolean;
@@ -103,6 +108,15 @@ export async function saveAdminCheckin(
   }
   if (!isUuid(input.participantId) || !isUuid(input.roundId)) {
     return { ok: false, error: INVALID_VALUE };
+  }
+  // Leaderboard snapshot BEFORE the writes — the competition engine diffs it
+  // against the after-state on success (the engine itself stays silent for
+  // non-active rounds). Best-effort: null skips events.
+  let beforeBoard: BoardRow[] | null = null;
+  try {
+    beforeBoard = await getBoardSnapshot(input.roundId);
+  } catch {
+    beforeBoard = null;
   }
   if (!isValidDate(input.date)) {
     return { ok: false, error: INVALID_VALUE };
@@ -305,6 +319,18 @@ export async function saveAdminCheckin(
   revalidatePath("/admin");
   revalidatePath("/home");
   revalidatePath("/leaderboard");
+  if (beforeBoard) {
+    try {
+      const afterBoard = await getBoardSnapshot(input.roundId);
+      await emitCompetitionEvents({
+        roundId: input.roundId,
+        before: beforeBoard,
+        after: afterBoard,
+      });
+    } catch {
+      // Events never break saves (the engine also swallows internally).
+    }
+  }
   return { ok: true };
 }
 
