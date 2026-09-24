@@ -31,9 +31,9 @@ function serviceAccount(): {
   project_id: string;
   client_email: string;
   private_key: string;
-} | null {
+} | { error: string } {
   const raw = process.env.FCM_SERVICE_ACCOUNT_JSON;
-  if (!raw) return null;
+  if (!raw) return { error: "env-absent" };
   // Candidates: verbatim value, trimmed value, base64-decoded value (the
   // CLI transport has twice mangled raw JSON — base64 is bulletproof).
   const candidates = [raw];
@@ -63,14 +63,16 @@ function serviceAccount(): {
       // Try the next candidate.
     }
   }
-  return null;
+  return { error: `unparsable len=${raw.trim().length} head=${raw.trim().slice(0, 12)}` };
 }
 
 export async function deliverPush(items: PushItem[]): Promise<void> {
   if (items.length === 0) return;
   const sa = serviceAccount();
-  if (!sa) {
-    console.error("[push] skipped: FCM_SERVICE_ACCOUNT_JSON missing or unparsable");
+  if ("error" in sa) {
+    console.error(
+      `[push] skipped: ${sa.error} deploy=${process.env.VERCEL_URL ?? "local"}`,
+    );
     return;
   }
   try {
