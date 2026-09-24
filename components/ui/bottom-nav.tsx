@@ -117,7 +117,7 @@ export function BottomNav({ items, bell }: { items: NavItem[]; bell?: NavBell })
                 viewBox="0 0 24 24"
                 strokeWidth={active ? 2 : 1.5}
                 stroke="currentColor"
-                className={`w-5 h-5 liquid-transition ${active ? "scale-110" : "scale-100"}`}
+                className={`w-[20px] h-[20px] liquid-transition ${active ? "scale-110" : "scale-100"}`}
               >
                 <path
                   strokeLinecap="round"
@@ -125,7 +125,7 @@ export function BottomNav({ items, bell }: { items: NavItem[]; bell?: NavBell })
                   d={item.icon}
                 />
               </svg>
-              <span className="text-[9px] font-semibold mt-0.5 leading-tight text-center w-full">
+              <span className="text-[10px] font-semibold mt-0.5 leading-tight text-center w-full">
                 {item.label}
               </span>
             </Link>
@@ -149,7 +149,7 @@ export function BottomNav({ items, bell }: { items: NavItem[]; bell?: NavBell })
             viewBox="0 0 24 24"
             strokeWidth={bellActive ? 2 : 1.5}
             stroke="currentColor"
-            className={`w-5 h-5 liquid-transition ${bellActive ? "scale-110" : "scale-100"}`}
+            className={`w-[20px] h-[20px] liquid-transition ${bellActive ? "scale-110" : "scale-100"}`}
           >
             <path
               strokeLinecap="round"
