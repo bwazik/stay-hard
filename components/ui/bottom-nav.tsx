@@ -65,7 +65,7 @@ export function BottomNav({ items, bell }: { items: NavItem[]; bell?: NavBell })
   return (
     <div
       className={`fixed bottom-[calc(2rem+env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2
-                 flex items-center gap-1.5 z-50
+                 flex items-center gap-1.5 z-50 max-w-[calc(100vw-1.5rem)]
                  transition-all duration-300 ease-out ${
                    hidden
                      ? "opacity-0 translate-y-24 pointer-events-none"
@@ -105,7 +105,7 @@ export function BottomNav({ items, bell }: { items: NavItem[]; bell?: NavBell })
                 linkRefs.current[i] = el;
               }}
               aria-current={active ? "page" : undefined}
-              className={`flex flex-col items-center justify-center py-1.5 px-[0.65rem] relative z-10 liquid-transition whitespace-nowrap ${
+              className={`flex flex-col items-center justify-center py-1.5 px-2 relative z-10 liquid-transition whitespace-nowrap ${
                 active
                   ? "text-banhafade-accent drop-shadow-[0_0_8px_rgba(255,159,10,0.4)]"
                   : "text-gray-500 dark:text-gray-400"
@@ -117,7 +117,7 @@ export function BottomNav({ items, bell }: { items: NavItem[]; bell?: NavBell })
                 viewBox="0 0 24 24"
                 strokeWidth={active ? 2 : 1.5}
                 stroke="currentColor"
-                className={`w-[22px] h-[22px] liquid-transition ${active ? "scale-110" : "scale-100"}`}
+                className={`w-[20px] h-[20px] liquid-transition ${active ? "scale-110" : "scale-100"}`}
               >
                 <path
                   strokeLinecap="round"
@@ -137,7 +137,7 @@ export function BottomNav({ items, bell }: { items: NavItem[]; bell?: NavBell })
           href={bell.href}
           aria-label="الإشعارات"
           aria-current={bellActive ? "page" : undefined}
-          className={`relative flex items-center justify-center w-12 h-12 rounded-full liquid-glass liquid-button shrink-0 liquid-transition ${
+          className={`relative flex items-center justify-center w-11 h-11 rounded-full liquid-glass liquid-button shrink-0 liquid-transition ${
             bellActive
               ? "text-banhafade-accent drop-shadow-[0_0_8px_rgba(255,159,10,0.4)]"
               : "text-gray-500 dark:text-gray-400"
@@ -149,7 +149,7 @@ export function BottomNav({ items, bell }: { items: NavItem[]; bell?: NavBell })
             viewBox="0 0 24 24"
             strokeWidth={bellActive ? 2 : 1.5}
             stroke="currentColor"
-            className={`w-[22px] h-[22px] liquid-transition ${bellActive ? "scale-110" : "scale-100"}`}
+            className={`w-[20px] h-[20px] liquid-transition ${bellActive ? "scale-110" : "scale-100"}`}
           >
             <path
               strokeLinecap="round"
