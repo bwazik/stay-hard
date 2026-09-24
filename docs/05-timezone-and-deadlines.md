@@ -19,15 +19,15 @@ $$ language sql stable;
 Every RLS policy and trigger that needs "today" calls this — never a `date` value sent from the client.
 
 ## Daily lock (resolved)
-The deadline is **2:00 AM Africa/Cairo**. A participant can edit their current day's check-in until 2:00 AM of the *following* day; once 2:00 AM passes, that day becomes permanently read-only.
+The deadline is **4:00 AM Africa/Cairo**. A participant can edit their current day's check-in until 4:00 AM of the *following* day; once 4:00 AM passes, that day becomes permanently read-only.
 
-- **Grace window: 00:00 – 01:59 Cairo.** During this window, *yesterday's* date is still editable alongside today's.
+- **Grace window: 00:00 – 03:59 Cairo.** During this window, *yesterday's* date is still editable alongside today's.
 - If a participant submits nothing for a day, that day scores **0 points** — it is not excluded from scoring, just recorded as zero across the board.
 - The lock check must compare against Cairo-aware `now()`, never a client-sent timestamp.
 
 ```
-Sunday's deadline → Monday 01:59:59 AM Africa/Cairo
-At 02:00 AM Monday: Sunday = locked
+Sunday's deadline → Monday 03:59:59 AM Africa/Cairo
+At 04:00 AM Monday: Sunday = locked
 ```
 
 ## Weekly exercise

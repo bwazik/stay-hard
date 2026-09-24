@@ -302,7 +302,7 @@ export default async function HomePage() {
                     color="red"
                     icon={lockIcon}
                     title="اليوم مغلق"
-                    subtitle="انتهت مهلة التسجيل — منتصف الليل بتوقيت القاهرة"
+                    subtitle="انتهت مهلة التسجيل — الساعة 4:00 صباحاً بتوقيت القاهرة"
                   />
                 );
               }
@@ -324,7 +324,7 @@ export default async function HomePage() {
                   title={
                     dash.hasTodayRow
                       ? "أكمل تسجيل اليوم"
-                      : "سجّل يومك قبل منتصف الليل"
+                      : "سجّل يومك قبل الساعة 4:00 فجراً"
                   }
                   subtitle={`متبقٍ ${left} من ${total} مهام`}
                 />

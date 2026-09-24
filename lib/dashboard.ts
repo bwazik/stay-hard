@@ -26,8 +26,8 @@ export async function getCairoToday(): Promise<string> {
 
 /**
  * The date that check-in forms should target right now.
- * During the 2 AM grace window (00:00–01:59 Cairo) this returns yesterday,
- * so users finish the previous day's entry. At 02:00+ it matches getCairoToday().
+ * During the 4 AM grace window (00:00–03:59 Cairo) this returns yesterday,
+ * so users finish the previous day's entry. At 04:00+ it matches getCairoToday().
  */
 export async function getCheckinDate(): Promise<string> {
   const supabase = await createClient();

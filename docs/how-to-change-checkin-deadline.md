@@ -1,6 +1,6 @@
 # Changing the Daily Check-in Deadline
 
-This document is a complete map of every file that must be touched when changing the daily lock time (currently **2:00 AM Africa/Cairo**).
+This document is a complete map of every file that must be touched when changing the daily lock time (currently **4:00 AM Africa/Cairo**).
 
 ---
 
@@ -37,12 +37,12 @@ as $$
     -- yesterday is open until HH:MM Cairo  ← CHANGE THIS TIME
     (
       p_date = (p_now at time zone 'Africa/Cairo')::date - 1
-      and (p_now at time zone 'Africa/Cairo')::time < time '02:00:00'  -- ← change here
+      and (p_now at time zone 'Africa/Cairo')::time < time '04:00:00'  -- ← change here
     );
 $$;
 ```
 
-**Current value:** `time '02:00:00'`
+**Current value:** `time '04:00:00'`
 
 ---
 
@@ -59,14 +59,14 @@ language sql stable security definer set search_path = public
 as $$
   select
     case
-      when (now() at time zone 'Africa/Cairo')::time < time '02:00:00'  -- ← change here
+      when (now() at time zone 'Africa/Cairo')::time < time '04:00:00'  -- ← change here
       then (now() at time zone 'Africa/Cairo')::date - 1
       else (now() at time zone 'Africa/Cairo')::date
     end;
 $$;
 ```
 
-**Current value:** `time '02:00:00'`
+**Current value:** `time '04:00:00'`
 
 > **Important:** Both functions must always use the **same time value**. If they differ, the form will show a date that RLS then rejects on save.
 
@@ -78,6 +78,7 @@ $$;
 |---|---|
 | `20260921000000_2am_deadline.sql` | Replaced strict-midnight `checkin_date_is_editable` with the 2 AM version |
 | `20260921002800_current_checkin_date.sql` | Added `current_checkin_date()` helper |
+| `20260924031500_4am_deadline.sql` | Updated `checkin_date_is_editable` and `current_checkin_date` to 4 AM |
 
 To change the deadline: write a **new** migration with `create or replace` on both functions. Never edit old migration files.
 

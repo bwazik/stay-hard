@@ -458,7 +458,7 @@ export function UsageGuide() {
         <div className="space-y-2">
           <SummaryRow
             label="التسجيل اليومي"
-            value="قبل منتصف الليل (12:00 ص)"
+            value="قبل 4:00 فجراً"
           />
           <SummaryRow label="الصلوات" value="سجّل وقت كل صلاة" />
           <SummaryRow label="التمرين" value="يوم الجمعة فقط" />
@@ -483,7 +483,7 @@ export function UsageGuide() {
         color="amber"
         icon={calendarIcon}
         title="اليوم الفائت يُحسب صفراً"
-        subtitle="بعد منتصف الليل بتوقيت القاهرة يُغلق اليوم نهائياً ولا يمكن تعويضه — سجّل أولاً بأول."
+        subtitle="بعد الساعة 4:00 صباحاً بتوقيت القاهرة يُغلق اليوم نهائياً ولا يمكن تعويضه — سجّل أولاً بأول."
       />
     </div>
   );
