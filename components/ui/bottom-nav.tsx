@@ -65,7 +65,7 @@ export function BottomNav({ items, bell }: { items: NavItem[]; bell?: NavBell })
   return (
     <div
       className={`fixed bottom-[calc(2rem+env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2
-                 flex items-center gap-1.5 z-50
+                 flex items-center gap-1.5 z-50 max-w-[calc(100vw-2rem)]
                  transition-all duration-300 ease-out ${
                    hidden
                      ? "opacity-0 translate-y-24 pointer-events-none"
@@ -76,7 +76,7 @@ export function BottomNav({ items, bell }: { items: NavItem[]; bell?: NavBell })
       <nav
         ref={navRef}
         dir="rtl"
-        className="flex items-center p-1 rounded-[2rem] liquid-glass transform-gpu relative max-w-[calc(100vw-2rem)] overflow-x-auto no-scrollbar"
+        className="flex items-center p-1 rounded-[2rem] liquid-glass transform-gpu relative flex-1 min-w-0 overflow-x-auto no-scrollbar"
       >
         {/* Glass gradient overlay */}
         <div className="absolute inset-0 rounded-[2rem] pointer-events-none bg-gradient-to-b from-white/70 via-white/20 to-white/5 dark:from-white/10 dark:via-white/5 dark:to-transparent" />
@@ -105,7 +105,7 @@ export function BottomNav({ items, bell }: { items: NavItem[]; bell?: NavBell })
                 linkRefs.current[i] = el;
               }}
               aria-current={active ? "page" : undefined}
-              className={`flex flex-col items-center justify-center py-1.5 px-[0.65rem] relative z-10 liquid-transition whitespace-nowrap ${
+              className={`flex flex-col items-center justify-center py-1.5 px-2 relative z-10 liquid-transition whitespace-nowrap ${
                 active
                   ? "text-banhafade-accent drop-shadow-[0_0_8px_rgba(255,159,10,0.4)]"
                   : "text-gray-500 dark:text-gray-400"
