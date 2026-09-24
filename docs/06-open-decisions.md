@@ -53,7 +53,6 @@ All decisions from initial planning are resolved. This file now exists to log an
 
 - Set CRON_SECRET in Vercel env (else cron routes run unauthenticated).
 - Watch first-round leaderboard spread (bonus ceiling 86, habits uncapped) and tune per-item values if one source dominates.
-- Add FCM_SERVICE_ACCOUNT_JSON (server-only Vercel env, from the reused Gymz project's service-account JSON) to enable actual push delivery — until then notifications are inbox-only (`deliverPush` skips silently).
 
 ## Resolved (implementation)
 
