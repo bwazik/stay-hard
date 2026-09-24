@@ -34,23 +34,36 @@ function serviceAccount(): {
 } | null {
   const raw = process.env.FCM_SERVICE_ACCOUNT_JSON;
   if (!raw) return null;
+  // Candidates: verbatim value, trimmed value, base64-decoded value (the
+  // CLI transport has twice mangled raw JSON — base64 is bulletproof).
+  const candidates = [raw];
+  const trimmed = raw.trim();
+  if (trimmed !== raw) candidates.push(trimmed);
   try {
-    const parsed = JSON.parse(raw) as Record<string, unknown>;
-    if (
-      typeof parsed.project_id === "string" &&
-      typeof parsed.client_email === "string" &&
-      typeof parsed.private_key === "string"
-    ) {
-      return {
-        project_id: parsed.project_id,
-        client_email: parsed.client_email,
-        private_key: parsed.private_key,
-      };
-    }
-    return null;
+    const decoded = Buffer.from(trimmed, "base64").toString("utf8");
+    if (decoded.includes("private_key")) candidates.push(decoded);
   } catch {
-    return null;
+    // Not base64 — ignore.
   }
+  for (const candidate of candidates) {
+    try {
+      const parsed = JSON.parse(candidate) as Record<string, unknown>;
+      if (
+        typeof parsed.project_id === "string" &&
+        typeof parsed.client_email === "string" &&
+        typeof parsed.private_key === "string"
+      ) {
+        return {
+          project_id: parsed.project_id,
+          client_email: parsed.client_email,
+          private_key: parsed.private_key,
+        };
+      }
+    } catch {
+      // Try the next candidate.
+    }
+  }
+  return null;
 }
 
 export async function deliverPush(items: PushItem[]): Promise<void> {
