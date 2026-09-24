@@ -100,7 +100,7 @@ export async function runReminders(): Promise<ReminderResult> {
       type: "reminder",
       eventKey: `deadline:${targetDate}`,
       title: "سجّل يومك قبل القفل!",
-      body: "الباب يقفل 4:00 فجراً بتوقيت القاهرة — سجّل قبل ما يفوتك.",
+      body: "التسجيل هيقفل 4:00 فجراً بتوقيت القاهرة — سجّل عشان بازوكا مش هيسجلك مش ناقصة خصي.",
       actionUrl: "/challenge",
     }));
 
@@ -187,7 +187,7 @@ export async function runReminders(): Promise<ReminderResult> {
         type: "streak",
         eventKey: `streak:${s.bad_habit_id}:${targetDate}`,
         title: "سلسلتك في خطر!",
-        body: `عندك سلسلة ${habitName} مفتوحة ولسه ما سجلت النهاردة — سجل قبل القفل.`,
+        body: `عندك سلسلة ${habitName} مفتوحة ولسه ما سجلت النهاردة — سجل قبل ما تتكسكس.`,
         actionUrl: "/bad-habits",
       });
     }

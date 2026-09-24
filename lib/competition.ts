@@ -225,8 +225,8 @@ async function emitInner(input: {
         eventKey: "rank_first",
         title: regained ? "عدت إلى الصدارة!" : "أنت الآن رقم 1!",
         body: regained
-          ? "المركز الأول لك من جديد — حافظ عليه."
-          : "تصدّرت الترتيب — المركز الأول لك!",
+          ? "المركز الأول رجعلك من جديد — حافظ عليه يا فحل."
+          : "تصدّرت الترتيب — المركز الأول لك يا فحل!",
         actionUrl: LEADERBOARD_URL,
         family: "first",
       });
@@ -237,7 +237,7 @@ async function emitInner(input: {
         participantId: p.participantId,
         eventKey: "top3",
         title: "أنت ضمن أول 3!",
-        body: `وصلت إلى المركز ${p.rank} — حافظ على موقعك.`,
+        body: `وصلت إلى المركز ${p.rank} — حافظ على ترتيبك.`,
         actionUrl: LEADERBOARD_URL,
         family: "top3",
       });
@@ -266,8 +266,8 @@ async function emitInner(input: {
         drafts.push({
           participantId: p.participantId,
           eventKey: `passed_you:${o.participantId}`,
-          title: `${firstNameOf(o.name)} تجاوزك!`,
-          body: `${firstNameOf(o.name)} أصبح في المركز ${o.rank} وأنت في المركز ${p.rank}. شد حيلك!`,
+          title: `${firstNameOf(o.name)} حط عليك!`,
+          body: `${firstNameOf(o.name)} أصبح في المركز ${o.rank} وأنت في المركز ${p.rank}. فوق يعلق!`,
           actionUrl: LEADERBOARD_URL,
           family: "pass",
         });
@@ -275,7 +275,7 @@ async function emitInner(input: {
         drafts.push({
           participantId: p.participantId,
           eventKey: "moved_down",
-          title: `تراجعت ${-delta} ${-delta === 1 ? "مركز" : "مراكز"}.`,
+          title: `انت كسكست ${-delta} ${-delta === 1 ? "مركز" : "مراكز"}.`,
           body: `أنت الآن في المركز ${p.rank}.`,
           actionUrl: LEADERBOARD_URL,
           family: "pass",
@@ -301,7 +301,7 @@ async function emitInner(input: {
         drafts.push({
           participantId: p.participantId,
           eventKey: `you_passed:${o.participantId}`,
-          title: `تجاوزت ${firstNameOf(o.name)}!`,
+          title: `حطيت علي ${firstNameOf(o.name)}!`,
           body: `أنت الآن في المركز ${p.rank}. استمر!`,
           actionUrl: LEADERBOARD_URL,
           family: "pass",
@@ -355,7 +355,7 @@ async function emitInner(input: {
       drafts.push({
         participantId: p.participantId,
         eventKey: key,
-        title: heated ? "المنافسة محتدمة!" : `باقي ${gap} نقاط فقط!`,
+        title: heated ? "المنافسة شرسة!" : `باقي ${gap} نقاط فقط!`,
         body: heated
           ? `فارق ${gap} ${gap === 1 ? "نقطة" : gap === 2 ? "نقطتين" : "نقاط"} فقط بينك وبين ${otherName}.`
           : `باقي ${gap} ${gap === 1 ? "نقطة" : gap === 2 ? "نقطتين" : "نقاط"} فقط لتتجاوز ${otherName}!`,
@@ -366,9 +366,9 @@ async function emitInner(input: {
       drafts.push({
         participantId: p.participantId,
         eventKey: key,
-        title: heated ? "المنافسة محتدمة!" : `${otherName} يقترب منك!`,
+        title: heated ? "المنافسة شرسة!" : `${otherName} قرب يحط عليك!`,
         body: heated
-          ? `المنافسة محتدمة! ${otherName} على بعد ${gap} ${gap === 1 ? "نقطة" : gap === 2 ? "نقطتين" : "نقاط"} منك.`
+          ? `المنافسة شرسة! ${otherName} على بعد ${gap} ${gap === 1 ? "نقطة" : gap === 2 ? "نقطتين" : "نقاط"} منك.`
           : `${otherName} على بعد ${gap} ${gap === 1 ? "نقطة" : gap === 2 ? "نقطتين" : "نقاط"} فقط منك!`,
         actionUrl: LEADERBOARD_URL,
         family: "close",
@@ -420,8 +420,8 @@ export async function broadcastNewRound(roundId: string): Promise<void> {
       round_id: roundId,
       type: "admin",
       event_key: "new_round",
-      title: "بدأت جولة جديدة!",
-      body: "النقاط اتصفّرت والمنافسة من جديد. بالتوفيق!",
+      title: "جولة جديدة بدأت!",
+      body: "النقاط اتصفرت والجولة الجديدة ابتدت. بالتوفيق!",
       action_url: "/home",
     }));
     const { error } = await admin.from("notifications").insert(rows);
@@ -429,8 +429,8 @@ export async function broadcastNewRound(roundId: string): Promise<void> {
     await deliverPush(
       ids.map((participantId) => ({
         participantId,
-        title: "بدأت جولة جديدة!",
-        body: "النقاط اتصفّرت والمنافسة من جديد. بالتوفيق!",
+        title: "جولة جديدة بدأت!",
+        body: "النقاط اتصفرت والجولة الجديدة ابتدت. بالتوفيق!",
         actionUrl: "/home",
       })),
     );
