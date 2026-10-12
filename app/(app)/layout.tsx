@@ -37,6 +37,8 @@ const BASE_ITEMS: NavItem[] = [
   },
 ];
 
+import { isLeaderboardHidden } from "@/lib/settings";
+
 // Central protection for the whole authenticated area: no session → login.
 // /admin and /help stay reachable (via settings) but off the nav; the
 // /admin page itself re-checks the admin role server-side.
@@ -52,22 +54,32 @@ export default async function AuthenticatedLayout({
   // Bell badge count. Zero on any failure (e.g. migrations not pushed yet) —
   // the inbox page itself reports load errors.
   let unread = 0;
+  let hidden = false;
   try {
     const supabase = await createClient();
-    const { count } = await supabase
-      .from("notifications")
-      .select("id", { count: "exact", head: true })
-      .eq("participant_id", participant.id)
-      .is("read_at", null);
+    const [{ count }, isHidden] = await Promise.all([
+      supabase
+        .from("notifications")
+        .select("id", { count: "exact", head: true })
+        .eq("participant_id", participant.id)
+        .is("read_at", null),
+      isLeaderboardHidden(),
+    ]);
     unread = count ?? 0;
+    hidden = isHidden;
   } catch {
     unread = 0;
   }
+
+  const navItems = hidden
+    ? BASE_ITEMS.filter((item) => item.href !== "/leaderboard")
+    : BASE_ITEMS;
+
   return (
     <NavVisibilityProvider>
       {children}
       <PushInit />
-      <BottomNav items={BASE_ITEMS} bell={{ href: "/notifications", unread }} />
+      <BottomNav items={navItems} bell={{ href: "/notifications", unread }} />
     </NavVisibilityProvider>
   );
 }

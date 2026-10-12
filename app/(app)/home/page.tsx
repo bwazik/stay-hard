@@ -131,6 +131,8 @@ function Stat({ value, label }: { value: string; label: string }) {
   );
 }
 
+import { isLeaderboardHidden } from "@/lib/settings";
+
 // Main daily dashboard (Server Component). Guard lives in the (app) layout;
 // every number below is a stored server result (view rows, cache sums,
 // counts) — no scoring rule is re-implemented here.
@@ -141,8 +143,12 @@ export default async function HomePage() {
   let dash: HomeDashboard | null = null;
   let rank: { rank: number; participants: number } | null = null;
   try {
-    dash = await getHomeDashboard(participant.id);
-    if (dash.round && dash.roundStarted) {
+    const [d, hidden] = await Promise.all([
+      getHomeDashboard(participant.id),
+      isLeaderboardHidden(),
+    ]);
+    dash = d;
+    if (!hidden && dash.round && dash.roundStarted) {
       // Rank from the same leaderboard source (active-only, competition
       // ranking) so the dashboard never disagrees with /leaderboard.
       const board = await getLeaderboard(dash.round.id);

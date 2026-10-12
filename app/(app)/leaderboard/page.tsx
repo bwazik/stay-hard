@@ -1,6 +1,8 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { getCurrentParticipant } from "@/lib/auth/actions";
 import { cairoDayOf, getActiveRound, getLeaderboard, isRoundStarted } from "@/lib/dashboard";
+import { isLeaderboardHidden } from "@/lib/settings";
 import { AvatarZoom } from "@/components/ui/avatar-zoom";
 import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -24,6 +26,10 @@ function formatDay(iso: string): string {
 export default async function LeaderboardPage() {
   const participant = await getCurrentParticipant();
   if (!participant) return null;
+
+  if (await isLeaderboardHidden()) {
+    redirect("/home");
+  }
 
   let round = null;
   let loadError = false;

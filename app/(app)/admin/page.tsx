@@ -16,6 +16,9 @@ import { RoundsManager } from "./rounds-forms";
 import { ScoringManager } from "./scoring-forms";
 import { TasksManager } from "./task-forms";
 
+import { isLeaderboardHidden } from "@/lib/settings";
+import { LeaderboardVisibilityToggle } from "./leaderboard-visibility-toggle";
+
 function AdminHeading() {
   return (
     <div className="mb-6 mt-4">
@@ -46,16 +49,24 @@ export default async function AdminPage() {
   let adjustments = null;
   let taskTexts: Record<string, string> = {};
   let roundId: string | null = null;
+  let leaderboardHidden = false;
   try {
     const round = await getActiveRound();
     roundId = round ? round.id : null;
-    [participants, habits, rounds, adjustments, taskTexts] = await Promise.all([
+    const [p, h, r, adj, tt, lh] = await Promise.all([
       getAllParticipants(),
       getAllHabits(),
       getAllRounds(),
       getAllAdjustments(),
       getTaskDescriptions(),
+      isLeaderboardHidden(),
     ]);
+    participants = p;
+    habits = h;
+    rounds = r;
+    adjustments = adj;
+    taskTexts = tt;
+    leaderboardHidden = lh;
     scoring = roundId ? await getRoundScoringConfig(roundId) : null;
   } catch {
     return (
@@ -77,7 +88,8 @@ export default async function AdminPage() {
     <div className="w-full">
       <StickyBackButton href="/settings" />
       <AdminHeading />
-      <div className="pb-8 px-2 w-full">
+      <div className="pb-8 px-2 w-full space-y-6">
+        <LeaderboardVisibilityToggle initialHidden={leaderboardHidden} />
         <SegmentedTabs
           tabs={[
             {

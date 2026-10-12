@@ -1,5 +1,7 @@
+import { redirect } from "next/navigation";
 import { getCurrentParticipant } from "@/lib/auth/actions";
 import { cairoDayOf, getActiveRound, isRoundStarted } from "@/lib/dashboard";
+import { isLeaderboardHidden } from "@/lib/settings";
 import { getRoundStats, type StatBadge } from "@/lib/stats";
 import { AvatarZoom } from "@/components/ui/avatar-zoom";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -204,6 +206,10 @@ function BadgeCard({ badge }: { badge: StatBadge }) {
 export default async function StatsPage() {
   const participant = await getCurrentParticipant();
   if (!participant) return null;
+
+  if (await isLeaderboardHidden()) {
+    redirect("/home");
+  }
 
   let round = null;
   let stats: StatBadge[] = [];

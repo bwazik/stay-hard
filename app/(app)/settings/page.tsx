@@ -67,6 +67,8 @@ function Stat({ value, label }: { value: string; label: string }) {
   );
 }
 
+import { isLeaderboardHidden } from "@/lib/settings";
+
 // Settings (profile pattern): identity card + account + appearance +
 // policy-style help sheets + logout. Guard lives in the (app) layout.
 export default async function SettingsPage() {
@@ -76,8 +78,12 @@ export default async function SettingsPage() {
   let dash: HomeDashboard | null = null;
   let rank: { rank: number; participants: number } | null = null;
   try {
-    dash = await getHomeDashboard(participant.id);
-    if (dash.round && dash.roundStarted) {
+    const [d, hidden] = await Promise.all([
+      getHomeDashboard(participant.id),
+      isLeaderboardHidden(),
+    ]);
+    dash = d;
+    if (!hidden && dash.round && dash.roundStarted) {
       const board = await getLeaderboard(dash.round.id);
       const me = board.find((e) => e.participantId === participant.id);
       if (me) rank = { rank: me.rank, participants: board.length };

@@ -135,6 +135,8 @@ export async function emitCompetitionEvents(input: {
   }
 }
 
+import { isLeaderboardHidden } from "@/lib/settings";
+
 async function emitInner(input: {
   roundId: string;
   before: BoardRow[];
@@ -149,6 +151,7 @@ async function emitInner(input: {
     .eq("id", roundId)
     .maybeSingle();
   if ((round as { is_active: boolean } | null)?.is_active !== true) return;
+  if (await isLeaderboardHidden()) return;
 
   const beforeById = new Map(before.map((r) => [r.participantId, r]));
   const afterById = new Map(after.map((r) => [r.participantId, r]));
